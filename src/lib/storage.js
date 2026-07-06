@@ -7,19 +7,13 @@ const KEYS = {
   ACTIVE_CHAT: "uai_active_chat",
 };
 
-/* ─── Check if we are in browser ───────────────────────────────────────────── */
-// localStorage is not available in SSR (Next.js server-side)
 const isBrowser = typeof window !== "undefined";
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    SETTINGS
-   Stores: { apiUrl, apiKey, model }
+   Now includes: apiUrl, apiKey, model, temperature, maxTokens, systemPrompt, savedModels
 ═══════════════════════════════════════════════════════════════════════════════ */
 
-/**
- * Save user settings to localStorage
- * @param {Object} settings - { apiUrl, apiKey, model }
- */
 export function saveSettings(settings) {
   if (!isBrowser) return;
   try {
@@ -29,52 +23,82 @@ export function saveSettings(settings) {
   }
 }
 
-/**
- * Load user settings from localStorage
- * @returns {Object} settings - { apiUrl, apiKey, model } or defaults
- */
 export function loadSettings() {
   if (!isBrowser) return getDefaultSettings();
   try {
     const raw = localStorage.getItem(KEYS.SETTINGS);
     if (!raw) return getDefaultSettings();
-    return JSON.parse(raw);
+    // Merge with defaults so new fields have values
+    return { ...getDefaultSettings(), ...JSON.parse(raw) };
   } catch (error) {
     console.error("Failed to load settings:", error);
     return getDefaultSettings();
   }
 }
 
-/**
- * Clear settings from localStorage
- */
 export function clearSettings() {
   if (!isBrowser) return;
   localStorage.removeItem(KEYS.SETTINGS);
 }
 
-/**
- * Default settings object
- * @returns {Object}
- */
 function getDefaultSettings() {
   return {
     apiUrl: "",
     apiKey: "",
     model: "",
+    temperature: 0.7,
+    maxTokens: 2048,
+    systemPrompt: "",
+    savedModels: [], // list of user's frequently used models for quick switching
   };
+}
+
+/**
+ * Update just the model (used by ModelSwitcher)
+ */
+export function updateActiveModel(model) {
+  const current = loadSettings();
+  saveSettings({ ...current, model });
+
+  // Add to saved models if new
+  if (model && !current.savedModels?.includes(model)) {
+    const updated = {
+      ...current,
+      model,
+      savedModels: [...(current.savedModels || []), model].slice(-10),
+    };
+    saveSettings(updated);
+  }
+}
+
+/**
+ * Add a model to the saved list
+ */
+export function addSavedModel(model) {
+  const current = loadSettings();
+  if (!model || current.savedModels?.includes(model)) return;
+  const updated = {
+    ...current,
+    savedModels: [...(current.savedModels || []), model].slice(-10),
+  };
+  saveSettings(updated);
+}
+
+/**
+ * Remove a model from saved list
+ */
+export function removeSavedModel(model) {
+  const current = loadSettings();
+  saveSettings({
+    ...current,
+    savedModels: (current.savedModels || []).filter((m) => m !== model),
+  });
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    CHATS
-   Stores an array of chat objects:
-   [{ id, title, messages, createdAt, updatedAt }]
 ═══════════════════════════════════════════════════════════════════════════════ */
 
-/**
- * Load all chats from localStorage
- * @returns {Array} array of chat objects
- */
 export function loadChats() {
   if (!isBrowser) return [];
   try {
@@ -87,10 +111,6 @@ export function loadChats() {
   }
 }
 
-/**
- * Save all chats to localStorage
- * @param {Array} chats - array of chat objects
- */
 export function saveChats(chats) {
   if (!isBrowser) return;
   try {
@@ -100,11 +120,6 @@ export function saveChats(chats) {
   }
 }
 
-/**
- * Create a new chat and save it
- * @param {string} title - optional title, defaults to "New Chat"
- * @returns {Object} the new chat object
- */
 export function createChat(title = "New Chat") {
   const chats = loadChats();
   const newChat = {
@@ -114,26 +129,16 @@ export function createChat(title = "New Chat") {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-  chats.unshift(newChat); // add to top
+  chats.unshift(newChat);
   saveChats(chats);
   return newChat;
 }
 
-/**
- * Get a single chat by ID
- * @param {string} id
- * @returns {Object|null}
- */
 export function getChatById(id) {
   const chats = loadChats();
   return chats.find((c) => c.id === id) || null;
 }
 
-/**
- * Update a chat's messages and updatedAt
- * @param {string} id - chat id
- * @param {Array} messages - new messages array
- */
 export function updateChatMessages(id, messages) {
   const chats = loadChats();
   const index = chats.findIndex((c) => c.id === id);
@@ -143,11 +148,6 @@ export function updateChatMessages(id, messages) {
   saveChats(chats);
 }
 
-/**
- * Rename a chat
- * @param {string} id
- * @param {string} newTitle
- */
 export function renameChat(id, newTitle) {
   const chats = loadChats();
   const index = chats.findIndex((c) => c.id === id);
@@ -157,19 +157,12 @@ export function renameChat(id, newTitle) {
   saveChats(chats);
 }
 
-/**
- * Delete a chat by ID
- * @param {string} id
- */
 export function deleteChat(id) {
   const chats = loadChats();
   const filtered = chats.filter((c) => c.id !== id);
   saveChats(filtered);
 }
 
-/**
- * Clear all chats
- */
 export function clearAllChats() {
   if (!isBrowser) return;
   localStorage.removeItem(KEYS.CHATS);
@@ -178,51 +171,153 @@ export function clearAllChats() {
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    ACTIVE CHAT
-   Tracks which chat is currently open
 ═══════════════════════════════════════════════════════════════════════════════ */
 
-/**
- * Save active chat ID
- * @param {string} id
- */
 export function saveActiveChat(id) {
   if (!isBrowser) return;
   localStorage.setItem(KEYS.ACTIVE_CHAT, id);
 }
 
-/**
- * Load active chat ID
- * @returns {string|null}
- */
 export function loadActiveChat() {
   if (!isBrowser) return null;
   return localStorage.getItem(KEYS.ACTIVE_CHAT);
 }
 
-/**
- * Clear active chat
- */
 export function clearActiveChat() {
   if (!isBrowser) return;
   localStorage.removeItem(KEYS.ACTIVE_CHAT);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   UTILITIES
+   EXPORT / IMPORT
 ═══════════════════════════════════════════════════════════════════════════════ */
 
 /**
- * Generate a unique ID
- * @returns {string}
+ * Export all data (chats + settings without API key) as JSON string
  */
+export function exportData({ includeApiKey = false } = {}) {
+  const settings = loadSettings();
+  const chats = loadChats();
+
+  const exportSettings = { ...settings };
+  if (!includeApiKey) {
+    exportSettings.apiKey = "";
+  }
+
+  return {
+    version: "1.0",
+    exportedAt: new Date().toISOString(),
+    settings: exportSettings,
+    chats,
+  };
+}
+
+/**
+ * Import data from a JSON object
+ * @returns {{ success: boolean, chatsAdded: number, settingsImported: boolean, error?: string }}
+ */
+export function importData(
+  data,
+  { mergeChats = true, importSettings = true } = {},
+) {
+  if (!data || typeof data !== "object") {
+    return { success: false, error: "Invalid data format" };
+  }
+
+  try {
+    let chatsAdded = 0;
+    let settingsImported = false;
+
+    // Import chats
+    if (Array.isArray(data.chats)) {
+      const existing = loadChats();
+      const existingIds = new Set(existing.map((c) => c.id));
+
+      const newChats = data.chats.filter(
+        (c) => c && c.id && !existingIds.has(c.id),
+      );
+      chatsAdded = newChats.length;
+
+      if (mergeChats) {
+        saveChats([...newChats, ...existing]);
+      } else {
+        saveChats(data.chats);
+      }
+    }
+
+    // Import settings (preserve current API key unless included in import)
+    if (importSettings && data.settings) {
+      const current = loadSettings();
+      const merged = {
+        ...current,
+        ...data.settings,
+        // Keep current API key if the imported one is empty
+        apiKey: data.settings.apiKey || current.apiKey,
+      };
+      saveSettings(merged);
+      settingsImported = true;
+    }
+
+    return { success: true, chatsAdded, settingsImported };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+/**
+ * Trigger a download of the exported data
+ */
+export function downloadExport({ includeApiKey = false } = {}) {
+  if (!isBrowser) return;
+  const data = exportData({ includeApiKey });
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const timestamp = new Date().toISOString().split("T")[0];
+  a.href = url;
+  a.download = `universal-ai-chat-export-${timestamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   SIDEBAR COLLAPSE STATE
+═══════════════════════════════════════════════════════════════════════════════ */
+
+const SIDEBAR_KEYS = {
+  LEFT_COLLAPSED: 'uai_left_sidebar_collapsed',
+  RIGHT_COLLAPSED: 'uai_right_sidebar_collapsed',
+}
+
+export function loadSidebarState() {
+  if (!isBrowser) return { leftCollapsed: false, rightCollapsed: false }
+  return {
+    leftCollapsed: localStorage.getItem(SIDEBAR_KEYS.LEFT_COLLAPSED) === 'true',
+    rightCollapsed: localStorage.getItem(SIDEBAR_KEYS.RIGHT_COLLAPSED) === 'true',
+  }
+}
+
+export function saveLeftSidebarCollapsed(collapsed) {
+  if (!isBrowser) return
+  localStorage.setItem(SIDEBAR_KEYS.LEFT_COLLAPSED, String(collapsed))
+}
+
+export function saveRightSidebarCollapsed(collapsed) {
+  if (!isBrowser) return
+  localStorage.setItem(SIDEBAR_KEYS.RIGHT_COLLAPSED, String(collapsed))
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════════════════════════════════════ */
+
 function generateId() {
   return `chat_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-/**
- * Check if settings are configured
- * @returns {boolean}
- */
 export function isSettingsConfigured() {
   const settings = loadSettings();
   return !!(settings.apiUrl && settings.apiKey && settings.model);

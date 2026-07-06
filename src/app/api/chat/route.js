@@ -2,7 +2,15 @@
 
 export async function POST(req) {
   try {
-    const { apiUrl, apiKey, model, messages } = await req.json();
+    const {
+      apiUrl,
+      apiKey,
+      model,
+      messages,
+      temperature,
+      maxTokens,
+      systemPrompt,
+    } = await req.json();
 
     if (!apiUrl || !apiKey || !model || !messages) {
       return new Response(
@@ -16,35 +24,35 @@ export async function POST(req) {
     const cleanUrl = apiUrl.replace(/\/$/, "");
     const targetUrl = `${cleanUrl}/chat/completions`;
 
-    // Transform messages (multimodal format)
-    let transformedMessages = messages.map((m) => transformMessage(m, true));
+    // Build final messages array with system prompt if provided
+    const finalMessages = buildMessages(messages, systemPrompt, true);
 
-    // First attempt with multimodal format
     let aiResponse = await callProvider(
       targetUrl,
       apiKey,
       model,
-      transformedMessages,
+      finalMessages,
+      temperature,
+      maxTokens,
     );
 
-    // If provider rejects multimodal format, retry with text-only
+    // Retry as text-only if multimodal was rejected
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
       const shouldRetryAsText = checkIfMultimodalError(errorText);
 
       if (shouldRetryAsText) {
-        console.log(
-          "Provider rejected multimodal format, retrying as text-only...",
-        );
-        transformedMessages = messages.map((m) => transformMessage(m, false));
+        console.log("Retrying as text-only...");
+        const fallbackMessages = buildMessages(messages, systemPrompt, false);
         aiResponse = await callProvider(
           targetUrl,
           apiKey,
           model,
-          transformedMessages,
+          fallbackMessages,
+          temperature,
+          maxTokens,
         );
       } else {
-        // Non-multimodal error — return as-is
         let errorMessage = aiResponse.statusText;
         try {
           const parsed = JSON.parse(errorText);
@@ -62,7 +70,6 @@ export async function POST(req) {
       }
     }
 
-    // Still not OK after retry?
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
       let errorMessage = aiResponse.statusText;
@@ -141,26 +148,55 @@ export async function POST(req) {
 }
 
 /**
- * Call the AI provider
+ * Call the AI provider with all params
  */
-async function callProvider(url, apiKey, model, messages) {
+async function callProvider(
+  url,
+  apiKey,
+  model,
+  messages,
+  temperature,
+  maxTokens,
+) {
+  const body = {
+    model,
+    messages,
+    stream: true,
+  };
+
+  // Only include if user set them (undefined would use provider defaults)
+  if (typeof temperature === "number" && temperature >= 0) {
+    body.temperature = temperature;
+  }
+
+  if (typeof maxTokens === "number" && maxTokens > 0) {
+    body.max_tokens = maxTokens;
+  }
+
   return fetch(url, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      model,
-      messages,
-      stream: true,
-    }),
+    body: JSON.stringify(body),
   });
 }
 
 /**
- * Check if error indicates the provider doesn't support multimodal messages
+ * Build final messages array with optional system prompt at position 0
  */
+function buildMessages(messages, systemPrompt, allowMultimodal = true) {
+  const transformed = messages.map((m) => transformMessage(m, allowMultimodal));
+
+  // Prepend system prompt if provided
+  if (systemPrompt && typeof systemPrompt === "string" && systemPrompt.trim()) {
+    return [{ role: "system", content: systemPrompt.trim() }, ...transformed];
+  }
+
+  return transformed;
+}
+
 function checkIfMultimodalError(errorText) {
   const patterns = [
     /content must be a string/i,
@@ -175,66 +211,41 @@ function checkIfMultimodalError(errorText) {
   return patterns.some((p) => p.test(errorText));
 }
 
-/**
- * Transform a message with attachments into provider-compatible format.
- *
- * @param {Object} msg - { role, content, attachments? }
- * @param {boolean} allowMultimodal - if true, use OpenAI vision format for images
- * @returns {Object} clean message for provider
- */
 function transformMessage(msg, allowMultimodal = true) {
-  // No attachments — return simple text message
   if (!msg.attachments || msg.attachments.length === 0) {
-    return {
-      role: msg.role,
-      content: msg.content || "",
-    };
+    return { role: msg.role, content: msg.content || "" };
   }
 
   const images = msg.attachments.filter((a) => a.category === "image");
   const textFiles = msg.attachments.filter((a) => a.category === "text");
   const pdfFiles = msg.attachments.filter((a) => a.category === "pdf");
 
-  // Build the text portion
   let textContent = msg.content || "";
 
-  // Inline text file contents
   for (const file of textFiles) {
     textContent += `\n\n[Attached file: ${file.name}]\n\`\`\`\n${file.content}\n\`\`\``;
   }
 
-  // Mention PDFs by name (raw PDF not widely supported)
   for (const file of pdfFiles) {
     textContent += `\n\n[Attached PDF: ${file.name} — content not extracted]`;
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // TEXT-ONLY MODE (for models that don't support vision)
-  // ═══════════════════════════════════════════════════════════
   if (!allowMultimodal || images.length === 0) {
     if (images.length > 0) {
-      // Mention images by name since we can't send them
       for (const img of images) {
         textContent += `\n\n[Attached image: ${img.name} — this model does not support images]`;
       }
     }
-
     return {
       role: msg.role,
       content: textContent.trim() || "(no message)",
     };
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // MULTIMODAL MODE (OpenAI vision format)
-  // ═══════════════════════════════════════════════════════════
   const contentArray = [];
 
   if (textContent.trim()) {
-    contentArray.push({
-      type: "text",
-      text: textContent.trim(),
-    });
+    contentArray.push({ type: "text", text: textContent.trim() });
   } else {
     contentArray.push({
       type: "text",
@@ -245,21 +256,13 @@ function transformMessage(msg, allowMultimodal = true) {
   for (const img of images) {
     contentArray.push({
       type: "image_url",
-      image_url: {
-        url: img.content, // base64 data URL
-      },
+      image_url: { url: img.content },
     });
   }
 
-  return {
-    role: msg.role,
-    content: contentArray,
-  };
+  return { role: msg.role, content: contentArray };
 }
 
-/**
- * Process a single SSE event block
- */
 function processEvent(rawEvent, controller, encoder) {
   const lines = rawEvent.split("\n");
   const dataLines = [];
@@ -285,9 +288,7 @@ function processEvent(rawEvent, controller, encoder) {
     if (content) {
       controller.enqueue(encoder.encode(content));
     }
-  } catch (err) {
-    // Skip malformed chunks silently
-  }
+  } catch (err) {}
 
   return false;
 }

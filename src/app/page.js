@@ -1,427 +1,536 @@
 // src/app/page.js
 
-"use client";
+'use client'
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { isSettingsConfigured } from "@/lib/storage";
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { isSettingsConfigured } from '@/lib/storage'
 
-/* ─── Feature Cards Data ────────────────────────────────────────────────────── */
-const FEATURES = [
-  {
-    icon: KeyIcon,
-    title: "Your Own API Key",
-    desc: "Connect any OpenAI-compatible provider. Your key stays in your browser.",
-    color: "purple",
-  },
-  {
-    icon: ShieldIcon,
-    title: "Private by Default",
-    desc: "No accounts. No tracking. No data collection. Everything is local.",
-    color: "blue",
-  },
-  {
-    icon: BoltIcon,
-    title: "Any Model, Any Provider",
-    desc: "OpenAI, Groq, DeepSeek, Ollama, OpenRouter — if it has an API, it works.",
-    color: "green",
-  },
-  {
-    icon: CodeIcon,
-    title: "Streaming Responses",
-    desc: "Real-time token streaming for a fast, ChatGPT-like experience.",
-    color: "orange",
-  },
-];
-
-/* ─── Provider Logos (text-based) ───────────────────────────────────────────── */
-const PROVIDERS = [
-  "OpenAI",
-  "Groq",
-  "DeepSeek",
-  "OpenRouter",
-  "Together AI",
-  "Ollama",
-  "Mistral",
-  "Any API",
-];
-
-/* ─── Home Page ─────────────────────────────────────────────────────────────── */
+/* ─── Home Page ───────────────────────────────────────────────────────────── */
 export default function HomePage() {
-  const [configured, setConfigured] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [configured, setConfigured] = useState(false)
+  const [mounted, setMounted] = useState(false)
 
-  /* Check if settings are already saved */
   useEffect(() => {
-    setConfigured(isSettingsConfigured());
-    setMounted(true);
-  }, []);
+    setConfigured(isSettingsConfigured())
+    setMounted(true)
+  }, [])
 
-  /* Avoid hydration mismatch with browser-only localStorage state */
-  if (!mounted) return null;
+  if (!mounted) return null
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f]">
-      {/* ══════════════════════════════════════════════════════
+    <div className="min-h-screen" style={{ background: 'var(--bg-primary)' }}>
+
+      {/* ═══════════════════════════════════════════════════════════
           HERO SECTION
-      ══════════════════════════════════════════════════════ */}
-      <section className="relative flex flex-col items-center justify-center text-center px-4 pt-20 pb-24 overflow-hidden">
-        {/* Background glow */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-purple-900/20 rounded-full blur-3xl" />
-        </div>
+      ═══════════════════════════════════════════════════════════ */}
+      <section className="relative px-6 pt-24 pb-32 sm:pt-32 sm:pb-40">
 
-        {/* Badge */}
-        <div className="relative z-10 fade-in-up">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium bg-purple-900/30 border border-purple-800/50 text-purple-300 mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
-            Bring Your Own API
-          </span>
-        </div>
+        <div className="max-w-3xl mx-auto text-center">
 
-        {/* Headline */}
-        <h1
-          className="relative z-10 text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight mb-6 fade-in-up"
-          style={{ animationDelay: "0.1s" }}
-        >
-          <span className="text-[#f5f5f5]">Universal</span>{" "}
-          <span className="gradient-text">AI Chat</span>
-        </h1>
-
-        {/* Subheadline */}
-        <p
-          className="relative z-10 text-lg sm:text-xl text-[#a0a0a0] max-w-2xl mx-auto mb-10 leading-relaxed fade-in-up"
-          style={{ animationDelay: "0.15s" }}
-        >
-          One interface for every AI model. Connect your own API key and chat
-          with any OpenAI-compatible provider — privately, instantly, for free.
-        </p>
-
-        {/* CTA Buttons */}
-        <div
-          className="relative z-10 flex flex-col sm:flex-row gap-4 justify-center fade-in-up"
-          style={{ animationDelay: "0.2s" }}
-        >
-          <Link
-            href="/chat"
-            className="gradient-btn px-8 py-4 rounded-xl text-white font-semibold text-base inline-flex items-center gap-2"
+          {/* Small badge */}
+          <div
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-8 fade-in-up"
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-color)',
+              color: 'var(--text-secondary)',
+            }}
           >
-            <ChatBubbleIcon size={18} />
-            {configured ? "Continue Chatting" : "Start Chat"}
-          </Link>
+            <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#22c55e' }} />
+            Bring your own API — 100% private
+          </div>
 
-          {!configured && (
+          {/* Big headline with serif accent */}
+          <h1
+            className="display-text text-5xl sm:text-6xl md:text-7xl font-semibold mb-6 leading-[1.05] fade-in-up"
+            style={{
+              color: 'var(--text-primary)',
+              animationDelay: '0.05s',
+            }}
+          >
+            Chat with{' '}
+            <span
+              className="font-serif italic font-normal"
+              style={{ color: 'var(--accent-light)' }}
+            >
+              any
+            </span>{' '}
+            AI model,
+            <br />
+            in{' '}
+            <span
+              className="font-serif italic font-normal"
+              style={{ color: 'var(--accent-light)' }}
+            >
+              one
+            </span>{' '}
+            beautiful place.
+          </h1>
+
+          {/* Subtitle */}
+          <p
+            className="text-lg sm:text-xl leading-relaxed mb-10 max-w-xl mx-auto fade-in-up"
+            style={{
+              color: 'var(--text-secondary)',
+              animationDelay: '0.1s',
+            }}
+          >
+            A clean, private chat interface for OpenAI, Groq, DeepSeek,
+            Claude, and any OpenAI-compatible provider.
+          </p>
+
+          {/* CTA Buttons */}
+          <div
+            className="flex flex-col sm:flex-row items-center justify-center gap-3 fade-in-up"
+            style={{ animationDelay: '0.15s' }}
+          >
+            <Link
+              href="/chat"
+              className="w-full sm:w-auto px-6 py-3 rounded-lg text-white font-medium text-sm inline-flex items-center justify-center gap-2 transition-all"
+              style={{
+                background: 'var(--text-primary)',
+                color: 'var(--bg-primary)',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.9')}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
+            >
+              {configured ? 'Continue chatting' : 'Start chatting'}
+              <ArrowRightIcon size={14} />
+            </Link>
+
             <Link
               href="/settings"
-              className="
-                px-8 py-4 rounded-xl font-semibold text-base
-                bg-[#1e1e1e] border border-[#2e2e2e]
-                text-[#a0a0a0] hover:text-[#f5f5f5]
-                hover:border-[#444] transition-all
-                inline-flex items-center gap-2
-              "
+              className="w-full sm:w-auto px-6 py-3 rounded-lg font-medium text-sm inline-flex items-center justify-center gap-2 border transition-colors"
+              style={{
+                background: 'transparent',
+                borderColor: 'var(--border-color)',
+                color: 'var(--text-primary)',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-card)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
             >
-              <GearSmallIcon size={18} />
-              Configure API
+              View settings
             </Link>
-          )}
-        </div>
-
-        {/* Settings configured indicator */}
-        {configured && (
-          <div
-            className="relative z-10 mt-5 fade-in-up"
-            style={{ animationDelay: "0.25s" }}
-          >
-            <span className="inline-flex items-center gap-2 text-sm text-green-400">
-              <CheckCircleIcon size={16} />
-              API configured — ready to chat
-            </span>
           </div>
-        )}
-      </section>
 
-      {/* ══════════════════════════════════════════════════════
-          PROVIDERS STRIP
-      ══════════════════════════════════════════════════════ */}
-      <section className="border-t border-[#2e2e2e] py-8 px-4">
-        <p className="text-center text-xs text-[#666] uppercase tracking-widest mb-5 font-medium">
-          Works with any OpenAI-compatible provider
-        </p>
-        <div className="flex flex-wrap justify-center gap-3 max-w-3xl mx-auto">
-          {PROVIDERS.map((p) => (
-            <span
-              key={p}
-              className="px-4 py-1.5 rounded-full text-xs font-medium bg-[#1a1a1a] border border-[#2e2e2e] text-[#a0a0a0]"
-            >
-              {p}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════
-          FEATURES GRID
-      ══════════════════════════════════════════════════════ */}
-      <section className="px-4 py-20 max-w-5xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-[#f5f5f5] mb-3">
-            Why Universal AI Chat?
-          </h2>
-          <p className="text-[#a0a0a0]">
-            Everything you need, nothing you don't.
+          {/* Keyboard hint */}
+          <p
+            className="mt-8 text-xs fade-in-up"
+            style={{ color: 'var(--text-muted)', animationDelay: '0.2s' }}
+          >
+            Free forever · No signup required · Open source
           </p>
         </div>
+      </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {FEATURES.map(({ icon: Icon, title, desc, color }, i) => (
-            <div
-              key={title}
-              className="glass-card p-6 fade-in-up hover:border-[#444] transition-all"
-              style={{ animationDelay: `${i * 0.1}s` }}
-            >
-              <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${getIconBg(color)}`}
+      {/* ═══════════════════════════════════════════════════════════
+          PROVIDER STRIP
+      ═══════════════════════════════════════════════════════════ */}
+      <section
+        className="border-y py-8"
+        style={{ borderColor: 'var(--border-color)' }}
+      >
+        <div className="max-w-4xl mx-auto px-6">
+          <p
+            className="text-center text-xs font-medium mb-6"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            Compatible with
+          </p>
+          <div className="flex flex-wrap justify-center items-center gap-x-8 gap-y-3">
+            {PROVIDERS.map((name) => (
+              <span
+                key={name}
+                className="text-sm font-medium"
+                style={{ color: 'var(--text-secondary)' }}
               >
-                <Icon size={20} className={getIconColor(color)} />
-              </div>
-              <h3 className="text-base font-semibold text-[#f5f5f5] mb-2">
-                {title}
-              </h3>
-              <p className="text-sm text-[#666] leading-relaxed">{desc}</p>
-            </div>
-          ))}
+                {name}
+              </span>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════════
-          HOW IT WORKS
-      ══════════════════════════════════════════════════════ */}
-      <section className="px-4 py-20 border-t border-[#2e2e2e]">
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-[#f5f5f5] mb-12">
-            Get Started in 3 Steps
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-            {[
-              {
-                step: "1",
-                title: "Open Settings",
-                desc: "Enter your API URL, key, and model name.",
-              },
-              {
-                step: "2",
-                title: "Save & Go",
-                desc: "Your settings are saved locally in your browser.",
-              },
-              {
-                step: "3",
-                title: "Start Chatting",
-                desc: "Chat with any AI model instantly.",
-              },
-            ].map(({ step, title, desc }) => (
-              <div key={step} className="flex flex-col items-center">
-                <div className="w-12 h-12 rounded-full gradient-btn flex items-center justify-center text-white font-bold text-lg mb-4">
-                  {step}
+      {/* ═══════════════════════════════════════════════════════════
+          FEATURES
+      ═══════════════════════════════════════════════════════════ */}
+      <section className="px-6 py-24 sm:py-32">
+        <div className="max-w-5xl mx-auto">
+
+          {/* Section header */}
+          <div className="max-w-2xl mb-16">
+            <h2
+              className="display-text text-3xl sm:text-4xl font-semibold mb-4 leading-tight"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              Everything you need.{' '}
+              <span
+                className="font-serif italic font-normal"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Nothing you don't.
+              </span>
+            </h2>
+            <p
+              className="text-base leading-relaxed"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              Focused on what matters: fast responses, clean design,
+              and complete control over your data.
+            </p>
+          </div>
+
+          {/* Feature grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-12">
+            {FEATURES.map((feature) => (
+              <div key={feature.title}>
+                <div
+                  className="w-9 h-9 rounded-lg flex items-center justify-center mb-4"
+                  style={{
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--border-color)',
+                    color: 'var(--accent-light)',
+                  }}
+                >
+                  {feature.icon}
                 </div>
-                <h3 className="text-base font-semibold text-[#f5f5f5] mb-2">
-                  {title}
+                <h3
+                  className="text-base font-semibold mb-2"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {feature.title}
                 </h3>
-                <p className="text-sm text-[#666]">{desc}</p>
+                <p
+                  className="text-sm leading-relaxed"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  {feature.desc}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════════
-          BOTTOM CTA
-      ══════════════════════════════════════════════════════ */}
-      <section className="px-4 py-20 border-t border-[#2e2e2e]">
-        <div className="max-w-xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-[#f5f5f5] mb-4">
-            Ready to Chat?
-          </h2>
-          <p className="text-[#a0a0a0] mb-8">
-            No signup. No subscription. Just paste your API key and go.
-          </p>
-          <Link
-            href={configured ? "/chat" : "/settings"}
-            className="gradient-btn inline-flex items-center gap-2 px-10 py-4 rounded-xl text-white font-semibold text-base"
+      {/* ═══════════════════════════════════════════════════════════
+          PRIVACY QUOTE SECTION
+      ═══════════════════════════════════════════════════════════ */}
+      <section
+        className="px-6 py-24 border-y"
+        style={{ borderColor: 'var(--border-color)' }}
+      >
+        <div className="max-w-3xl mx-auto text-center">
+          <p
+            className="font-serif text-2xl sm:text-3xl md:text-4xl leading-relaxed mb-6"
+            style={{ color: 'var(--text-primary)' }}
           >
-            {configured ? (
-              <>
-                <ChatBubbleIcon size={18} />
-                Open Chat
-              </>
-            ) : (
-              <>
-                <GearSmallIcon size={18} />
-                Set Up Now
-              </>
-            )}
-          </Link>
+            "Your keys, your data, your rules.{' '}
+            <em style={{ color: 'var(--accent-light)' }}>
+              We never see any of it.
+            </em>
+            "
+          </p>
+          <div
+            className="inline-flex items-center gap-2 text-xs"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <ShieldIcon size={12} />
+            <span>Everything runs in your browser</span>
+          </div>
         </div>
       </section>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-[#2e2e2e] py-6 px-4 text-center">
-        <p className="text-xs text-[#444]">
-          Universal AI Chat — Bring your own API. Open source. Private by
-          design.
-        </p>
+      {/* ═══════════════════════════════════════════════════════════
+          HOW IT WORKS
+      ═══════════════════════════════════════════════════════════ */}
+      <section className="px-6 py-24 sm:py-32">
+        <div className="max-w-4xl mx-auto">
+
+          <div className="mb-16 text-center">
+            <h2
+              className="display-text text-3xl sm:text-4xl font-semibold mb-4"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              Get started in{' '}
+              <span
+                className="font-serif italic font-normal"
+                style={{ color: 'var(--accent-light)' }}
+              >
+                seconds
+              </span>
+            </h2>
+            <p style={{ color: 'var(--text-secondary)' }}>
+              No signup. No credit card. Just three simple steps.
+            </p>
+          </div>
+
+          <div className="space-y-1">
+            {STEPS.map((step, i) => (
+              <div
+                key={step.title}
+                className="flex items-start gap-6 py-6 border-b last:border-0"
+                style={{ borderColor: 'var(--border-color)' }}
+              >
+                {/* Number */}
+                <div
+                  className="font-serif text-4xl font-normal leading-none flex-shrink-0 w-12"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 pt-1">
+                  <h3
+                    className="text-lg font-semibold mb-1"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {step.title}
+                  </h3>
+                  <p
+                    className="text-sm leading-relaxed"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    {step.desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════
+          FINAL CTA
+      ═══════════════════════════════════════════════════════════ */}
+      <section
+        className="px-6 py-24 sm:py-32 border-t"
+        style={{ borderColor: 'var(--border-color)' }}
+      >
+        <div className="max-w-2xl mx-auto text-center">
+          <h2
+            className="display-text text-3xl sm:text-5xl font-semibold mb-6 leading-tight"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            Ready to{' '}
+            <span
+              className="font-serif italic font-normal"
+              style={{ color: 'var(--accent-light)' }}
+            >
+              begin?
+            </span>
+          </h2>
+          <p
+            className="text-base sm:text-lg mb-10"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            Set up takes less than a minute.
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link
+              href={configured ? '/chat' : '/settings'}
+              className="w-full sm:w-auto px-6 py-3 rounded-lg font-medium text-sm inline-flex items-center justify-center gap-2 transition-opacity"
+              style={{
+                background: 'var(--text-primary)',
+                color: 'var(--bg-primary)',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.9')}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
+            >
+              {configured ? 'Open chat' : 'Get started'}
+              <ArrowRightIcon size={14} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════
+          FOOTER
+      ═══════════════════════════════════════════════════════════ */}
+      <footer
+        className="border-t px-6 py-10"
+        style={{ borderColor: 'var(--border-color)' }}
+      >
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+
+          {/* Logo */}
+          <div className="flex items-center gap-2">
+            <div
+              className="w-6 h-6 rounded-md flex items-center justify-center"
+              style={{ background: 'var(--accent-primary)' }}
+            >
+              <span className="text-white font-bold text-[10px]">AI</span>
+            </div>
+            <span
+              className="text-sm font-medium"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              Universal AI
+            </span>
+          </div>
+
+          {/* Copyright */}
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            © 2025 Universal AI Chat · Open source
+          </p>
+
+          {/* Links */}
+          <div className="flex items-center gap-5">
+            <Link
+              href="/chat"
+              className="text-xs transition-colors"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              Chat
+            </Link>
+            <Link
+              href="/settings"
+              className="text-xs transition-colors"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              Settings
+            </Link>
+          </div>
+        </div>
       </footer>
     </div>
-  );
-}
-
-/* ─── Helper: Icon Background Colors ───────────────────────────────────────── */
-function getIconBg(color) {
-  const map = {
-    purple: "bg-purple-900/30 border border-purple-800/50",
-    blue: "bg-blue-900/30 border border-blue-800/50",
-    green: "bg-green-900/30 border border-green-800/50",
-    orange: "bg-orange-900/30 border border-orange-800/50",
-  };
-  return map[color] || map.purple;
-}
-
-function getIconColor(color) {
-  const map = {
-    purple: "text-purple-400",
-    blue: "text-blue-400",
-    green: "text-green-400",
-    orange: "text-orange-400",
-  };
-  return map[color] || map.purple;
+  )
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   INLINE SVG ICONS
+   DATA
 ═══════════════════════════════════════════════════════════════════════════════ */
 
-function KeyIcon({ size = 20, className = "" }) {
+const PROVIDERS = [
+  'OpenAI', 'Groq', 'DeepSeek', 'OpenRouter',
+  'Together AI', 'Ollama', 'Mistral', 'Anthropic',
+]
+
+const FEATURES = [
+  {
+    icon: <KeyIcon size={16} />,
+    title: 'Bring your own API',
+    desc: 'Use your own keys from any OpenAI-compatible provider. No middleman.',
+  },
+  {
+    icon: <BoltIcon size={16} />,
+    title: 'Streaming responses',
+    desc: 'Real-time token streaming for a fast, ChatGPT-like experience.',
+  },
+  {
+    icon: <CodeIcon size={16} />,
+    title: 'Markdown & code',
+    desc: 'Full syntax highlighting, tables, and one-click code copying.',
+  },
+  {
+    icon: <ImageIcon size={16} />,
+    title: 'File attachments',
+    desc: 'Upload images, PDFs, and text files. Drag, drop, or paste in.',
+  },
+  {
+    icon: <ShieldIcon size={16} />,
+    title: 'Local & private',
+    desc: 'Everything stays in your browser. No accounts, no tracking.',
+  },
+  {
+    icon: <SlidersIcon size={16} />,
+    title: 'Advanced controls',
+    desc: 'Temperature, system prompts, model switching, and more.',
+  },
+]
+
+const STEPS = [
+  {
+    title: 'Add your API key',
+    desc: 'Head to Settings and paste your API URL, key, and preferred model.',
+  },
+  {
+    title: 'Start a conversation',
+    desc: 'Open the chat and send your first message. Responses stream in real-time.',
+  },
+  {
+    title: 'Customize as you go',
+    desc: 'Switch models, adjust temperature, or set a custom system prompt.',
+  },
+]
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   ICONS
+═══════════════════════════════════════════════════════════════════════════════ */
+
+function ArrowRightIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="12 5 19 12 12 19" />
+    </svg>
+  )
+}
+
+function KeyIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
     </svg>
-  );
+  )
 }
 
-function ShieldIcon({ size = 20, className = "" }) {
+function BoltIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    </svg>
-  );
-}
-
-function BoltIcon({ size = 20, className = "" }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
     </svg>
-  );
+  )
 }
 
-function CodeIcon({ size = 20, className = "" }) {
+function CodeIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <polyline points="16 18 22 12 16 6" />
       <polyline points="8 6 2 12 8 18" />
     </svg>
-  );
+  )
 }
 
-function ChatBubbleIcon({ size = 20 }) {
+function ImageIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <polyline points="21 15 16 10 5 21" />
     </svg>
-  );
+  )
 }
 
-function GearSmallIcon({ size = 20 }) {
+function ShieldIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
     </svg>
-  );
+  )
 }
 
-function CheckCircleIcon({ size = 20 }) {
+function SlidersIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-      <polyline points="22 4 12 14.01 9 11.01" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="4" y1="21" x2="4" y2="14" />
+      <line x1="4" y1="10" x2="4" y2="3" />
+      <line x1="12" y1="21" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12" y2="3" />
+      <line x1="20" y1="21" x2="20" y2="16" />
+      <line x1="20" y1="12" x2="20" y2="3" />
+      <line x1="1" y1="14" x2="7" y2="14" />
+      <line x1="9" y1="8" x2="15" y2="8" />
+      <line x1="17" y1="16" x2="23" y2="16" />
     </svg>
-  );
+  )
 }

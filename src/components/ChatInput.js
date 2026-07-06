@@ -1,150 +1,129 @@
 // src/components/ChatInput.js
 
-"use client";
+'use client'
 
-import {
-  useState,
-  useRef,
-  useEffect,
-  forwardRef,
-  useImperativeHandle,
-} from "react";
-import { isFileSupported, readFile, MAX_FILE_SIZE } from "@/lib/fileHandler";
-import { FilePreviewChip } from "./FilePreview";
-import { PaperclipIcon, SendIcon, AlertIcon } from "./FileIcons";
+import { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react'
+import { isFileSupported, readFile, MAX_FILE_SIZE } from '@/lib/fileHandler'
+import { FilePreviewChip } from './FilePreview'
+import { PaperclipIcon, SendIcon, AlertIcon } from './FileIcons'
 
-const ChatInput = forwardRef(function ChatInput(
-  { onSend, disabled = false },
-  ref,
-) {
-  const [input, setInput] = useState("");
-  const [attachments, setAttachments] = useState([]);
-  const [isDragging, setIsDragging] = useState(false);
-  const [fileError, setFileError] = useState("");
+const ChatInput = forwardRef(function ChatInput({ onSend, disabled = false, maxWidth = 'max-w-3xl' }, ref) {
+  const [input, setInput] = useState('')
+  const [attachments, setAttachments] = useState([])
+  const [isDragging, setIsDragging] = useState(false)
+  const [fileError, setFileError] = useState('')
 
-  const textareaRef = useRef(null);
-  const fileInputRef = useRef(null);
+  const textareaRef = useRef(null)
+  const fileInputRef = useRef(null)
 
   useImperativeHandle(ref, () => ({
     focus: () => textareaRef.current?.focus(),
-  }));
+  }))
 
-  /* Auto-resize textarea */
   useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
-  }, [input]);
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+  }, [input])
 
-  /* Handle file selection */
   async function handleFiles(fileList) {
-    setFileError("");
-    const files = Array.from(fileList);
+    setFileError('')
+    const files = Array.from(fileList)
 
     if (attachments.length + files.length > 5) {
-      setFileError("Maximum 5 files at a time");
-      return;
+      setFileError('Maximum 5 files at a time')
+      return
     }
 
     for (const file of files) {
       if (!isFileSupported(file)) {
-        setFileError(`Unsupported file: ${file.name}`);
-        continue;
+        setFileError(`Unsupported: ${file.name}`)
+        continue
       }
       if (file.size > MAX_FILE_SIZE) {
-        setFileError(`File too large: ${file.name}`);
-        continue;
+        setFileError(`Too large: ${file.name}`)
+        continue
       }
 
       try {
-        const readFileData = await readFile(file);
-        setAttachments((prev) => [...prev, readFileData]);
+        const readFileData = await readFile(file)
+        setAttachments((prev) => [...prev, readFileData])
       } catch (err) {
-        setFileError(err.message);
+        setFileError(err.message)
       }
     }
   }
 
-  /* File input change */
   function onFileInputChange(e) {
-    if (e.target.files?.length) {
-      handleFiles(e.target.files);
-    }
-    e.target.value = ""; // reset to allow re-selecting same file
+    if (e.target.files?.length) handleFiles(e.target.files)
+    e.target.value = ''
   }
 
-  /* Drag and drop */
   function onDragOver(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!isDragging) setIsDragging(true);
+    e.preventDefault()
+    e.stopPropagation()
+    if (!isDragging) setIsDragging(true)
   }
 
   function onDragLeave(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(false)
   }
 
   function onDrop(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-    if (e.dataTransfer.files?.length) {
-      handleFiles(e.dataTransfer.files);
-    }
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(false)
+    if (e.dataTransfer.files?.length) handleFiles(e.dataTransfer.files)
   }
 
-  /* Paste images */
   function onPaste(e) {
-    const items = e.clipboardData?.items;
-    if (!items) return;
+    const items = e.clipboardData?.items
+    if (!items) return
 
-    const files = [];
+    const files = []
     for (let i = 0; i < items.length; i++) {
-      if (items[i].kind === "file") {
-        const file = items[i].getAsFile();
-        if (file) files.push(file);
+      if (items[i].kind === 'file') {
+        const file = items[i].getAsFile()
+        if (file) files.push(file)
       }
     }
     if (files.length > 0) {
-      e.preventDefault();
-      handleFiles(files);
+      e.preventDefault()
+      handleFiles(files)
     }
   }
 
-  /* Remove attachment */
   function removeAttachment(index) {
-    setAttachments((prev) => prev.filter((_, i) => i !== index));
+    setAttachments((prev) => prev.filter((_, i) => i !== index))
   }
 
-  /* Send */
   function handleSend() {
-    const trimmed = input.trim();
-    if ((!trimmed && attachments.length === 0) || disabled) return;
+    const trimmed = input.trim()
+    if ((!trimmed && attachments.length === 0) || disabled) return
 
-    onSend(trimmed, attachments);
-    setInput("");
-    setAttachments([]);
-    setFileError("");
-    if (textareaRef.current) textareaRef.current.style.height = "auto";
+    onSend(trimmed, attachments)
+    setInput('')
+    setAttachments([])
+    setFileError('')
+    if (textareaRef.current) textareaRef.current.style.height = 'auto'
   }
 
   function handleKeyDown(e) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      handleSend()
     }
   }
 
+  const hasContent = input.trim() || attachments.length > 0
+
   return (
     <div
-      className="border-t px-4 py-4 relative"
-      style={{
-        borderColor: "var(--border-color)",
-        background: "var(--bg-primary)",
-      }}
+      className="px-3 sm:px-4 pb-3 pt-1 relative"
+      style={{ background: 'var(--bg-primary)' }}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
@@ -154,29 +133,27 @@ const ChatInput = forwardRef(function ChatInput(
         <div
           className="absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-dashed m-2"
           style={{
-            background: "rgba(124, 58, 237, 0.1)",
-            borderColor: "var(--accent-primary)",
-            backdropFilter: "blur(4px)",
+            background: 'rgba(124, 58, 237, 0.1)',
+            borderColor: 'var(--accent-primary)',
+            backdropFilter: 'blur(4px)',
           }}
         >
           <div className="text-center">
-            <p
-              className="text-lg font-semibold"
-              style={{ color: "var(--accent-light)" }}
-            >
+            <p className="text-base font-semibold" style={{ color: 'var(--accent-light)' }}>
               Drop files here
             </p>
-            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
               Images, PDFs, or text files
             </p>
           </div>
         </div>
       )}
 
-      <div className="max-w-3xl mx-auto">
+      <div className={`${maxWidth} mx-auto transition-all duration-300`}>
+
         {/* Attachments preview */}
         {attachments.length > 0 && (
-          <div className="mb-3 flex flex-wrap gap-2 fade-in">
+          <div className="mb-2 flex flex-wrap gap-1.5 fade-in">
             {attachments.map((file, index) => (
               <FilePreviewChip
                 key={index}
@@ -190,18 +167,18 @@ const ChatInput = forwardRef(function ChatInput(
         {/* File error */}
         {fileError && (
           <div
-            className="mb-3 flex items-center gap-2 p-2 rounded-lg text-xs"
+            className="mb-2 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs"
             style={{
-              background: "rgba(239, 68, 68, 0.1)",
-              border: "1px solid rgba(239, 68, 68, 0.3)",
-              color: "#ef4444",
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              color: '#ef4444',
             }}
           >
-            <AlertIcon size={14} />
-            {fileError}
+            <AlertIcon size={12} />
+            <span className="flex-1">{fileError}</span>
             <button
-              onClick={() => setFileError("")}
-              className="ml-auto opacity-70 hover:opacity-100"
+              onClick={() => setFileError('')}
+              className="opacity-70 hover:opacity-100"
               aria-label="Dismiss"
             >
               ×
@@ -209,18 +186,14 @@ const ChatInput = forwardRef(function ChatInput(
           </div>
         )}
 
-        {/* Input row */}
+        {/* ═══════════════════════════════════════
+            COMPACT INPUT ROW
+        ═══════════════════════════════════════ */}
         <div
-          className={`
-            relative flex items-end gap-2 
-            border rounded-2xl px-3 py-3
-            transition-all
-          `}
+          className="relative flex items-end gap-1.5 border rounded-xl px-2 py-1.5 transition-all"
           style={{
-            background: "var(--bg-secondary)",
-            borderColor: isDragging
-              ? "var(--accent-primary)"
-              : "var(--border-color)",
+            background: 'var(--bg-secondary)',
+            borderColor: isDragging ? 'var(--accent-primary)' : 'var(--border-color)',
             opacity: disabled ? 0.6 : 1,
           }}
         >
@@ -229,27 +202,24 @@ const ChatInput = forwardRef(function ChatInput(
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled}
-            className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center transition-colors"
-            style={{
-              color: "var(--text-muted)",
-            }}
+            className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+            style={{ color: 'var(--text-muted)' }}
             onMouseEnter={(e) => {
-              if (!disabled)
-                e.currentTarget.style.color = "var(--text-primary)";
-              if (!disabled)
-                e.currentTarget.style.background = "var(--bg-hover)";
+              if (!disabled) {
+                e.currentTarget.style.color = 'var(--text-primary)'
+                e.currentTarget.style.background = 'var(--bg-hover)'
+              }
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.color = "var(--text-muted)";
-              e.currentTarget.style.background = "transparent";
+              e.currentTarget.style.color = 'var(--text-muted)'
+              e.currentTarget.style.background = 'transparent'
             }}
             aria-label="Attach file"
-            title="Attach file (or paste/drop)"
+            title="Attach file"
           >
-            <PaperclipIcon size={18} />
+            <PaperclipIcon size={16} />
           </button>
 
-          {/* Hidden file input */}
           <input
             ref={fileInputRef}
             type="file"
@@ -268,48 +238,54 @@ const ChatInput = forwardRef(function ChatInput(
             onPaste={onPaste}
             placeholder={
               disabled
-                ? "Waiting for response..."
+                ? 'Waiting...'
                 : attachments.length > 0
-                  ? "Add a message (optional)..."
-                  : "Type your message..."
+                ? 'Add a message...'
+                : 'Type your message...'
             }
             disabled={disabled}
             rows={1}
-            className="flex-1 bg-transparent outline-none resize-none text-sm leading-relaxed max-h-[200px] py-1.5"
-            style={{ color: "var(--text-primary)" }}
+            className="flex-1 bg-transparent outline-none resize-none text-sm leading-relaxed max-h-[160px] py-1.5 px-1"
+            style={{ color: 'var(--text-primary)' }}
           />
 
           {/* Send button */}
           <button
             type="button"
             onClick={handleSend}
-            disabled={(!input.trim() && attachments.length === 0) || disabled}
-            className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-all"
+            disabled={!hasContent || disabled}
+            className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-all"
             style={
-              (input.trim() || attachments.length > 0) && !disabled
-                ? { background: "var(--accent-primary)", color: "white" }
+              hasContent && !disabled
+                ? { background: 'var(--accent-primary)', color: 'white' }
                 : {
-                    background: "var(--bg-hover)",
-                    color: "var(--text-muted)",
-                    cursor: "not-allowed",
+                    background: 'var(--bg-hover)',
+                    color: 'var(--text-muted)',
+                    cursor: 'not-allowed',
                   }
             }
             aria-label="Send message"
           >
-            <SendIcon size={16} />
+            <SendIcon size={14} />
           </button>
         </div>
 
-        <p
-          className="text-center text-xs mt-2"
-          style={{ color: "var(--text-faded)" }}
+        {/* Keyboard hints — DESKTOP ONLY */}
+        <div
+          className="hidden sm:flex items-center justify-center gap-1.5 mt-1.5 text-[10px]"
+          style={{ color: 'var(--text-faded)' }}
         >
-          Press <kbd>Enter</kbd> to send, <kbd>Shift + Enter</kbd> for new line,{" "}
-          <kbd>📎</kbd> to attach
-        </p>
+          <kbd className="!py-0 !px-1 !text-[9px]">Enter</kbd>
+          <span>send</span>
+          <span style={{ opacity: 0.5 }}>·</span>
+          <kbd className="!py-0 !px-1 !text-[9px]">Shift</kbd>
+          <span>+</span>
+          <kbd className="!py-0 !px-1 !text-[9px]">Enter</kbd>
+          <span>new line</span>
+        </div>
       </div>
     </div>
-  );
-});
+  )
+})
 
-export default ChatInput;
+export default ChatInput

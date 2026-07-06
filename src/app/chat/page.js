@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   isSettingsConfigured,
@@ -15,11 +15,15 @@ import {
   deleteChat as deleteChatStorage,
   saveActiveChat,
   loadActiveChat,
+  loadSidebarState,
+  saveLeftSidebarCollapsed,
+  saveRightSidebarCollapsed,
 } from "@/lib/storage";
 import { sendChatRequestStream } from "@/lib/api";
 import MessageList from "@/components/MessageList";
 import ChatInput from "@/components/ChatInput";
 import Sidebar from "@/components/Sidebar";
+import SettingsSidebar from "@/components/SettingsSidebar";
 
 export default function ChatPage() {
   const [configured, setConfigured] = useState(false);
@@ -33,7 +37,13 @@ export default function ChatPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const [leftSidebarOpen, setLeftSidebarOpen] = useState(false);
+  const [rightSidebarOpen, setRightSidebarOpen] = useState(false);
+
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
+
   const [toast, setToast] = useState(null);
 
   const abortControllerRef = useRef(null);
@@ -43,6 +53,16 @@ export default function ChatPage() {
     setToast({ type, message, id: Date.now() });
     setTimeout(() => setToast(null), 3000);
   }, []);
+
+  /* ─── Dynamic max-width based on collapsed sidebar count ─── */
+  const contentMaxWidth = useMemo(() => {
+    const bothCollapsed = leftCollapsed && rightCollapsed;
+    const oneCollapsed = leftCollapsed || rightCollapsed;
+
+    if (bothCollapsed) return "max-w-5xl"; // 1024px — very wide
+    if (oneCollapsed) return "max-w-4xl"; // 896px — wider
+    return "max-w-3xl"; // 768px — normal (default)
+  }, [leftCollapsed, rightCollapsed]);
 
   useEffect(() => {
     const ok = isSettingsConfigured();
@@ -62,6 +82,10 @@ export default function ChatPage() {
       setMessages(activeChat.messages || []);
     }
 
+    const sidebarState = loadSidebarState();
+    setLeftCollapsed(sidebarState.leftCollapsed);
+    setRightCollapsed(sidebarState.rightCollapsed);
+
     setMounted(true);
   }, []);
 
@@ -69,13 +93,25 @@ export default function ChatPage() {
     if (activeChatId) saveActiveChat(activeChatId);
   }, [activeChatId]);
 
+  function toggleLeftCollapsed() {
+    const newState = !leftCollapsed;
+    setLeftCollapsed(newState);
+    saveLeftSidebarCollapsed(newState);
+  }
+
+  function toggleRightCollapsed() {
+    const newState = !rightCollapsed;
+    setRightCollapsed(newState);
+    saveRightSidebarCollapsed(newState);
+  }
+
   const handleNewChat = useCallback(() => {
     const newChat = createChat("New Chat");
     setChats(loadChats());
     setActiveChatId(newChat.id);
     setMessages([]);
     setError("");
-    setSidebarOpen(false);
+    setLeftSidebarOpen(false);
     setTimeout(() => chatInputRef.current?.focus(), 100);
   }, []);
 
@@ -85,7 +121,7 @@ export default function ChatPage() {
       setActiveChatId(id);
       setMessages(chat.messages || []);
       setError("");
-      setSidebarOpen(false);
+      setLeftSidebarOpen(false);
     }
   }
 
@@ -111,7 +147,11 @@ export default function ChatPage() {
     showToast("success", "Chat deleted");
   }
 
-  /* ─── Send Message (now with attachments) ─── */
+  function handleSettingsChange() {
+    setSettings(loadSettings());
+    setChats(loadChats());
+  }
+
   async function handleSend(userMessage, attachments = []) {
     setError("");
 
@@ -123,7 +163,6 @@ export default function ChatPage() {
       setChats(loadChats());
     }
 
-    // Build message object with attachments
     const userMsg = {
       role: "user",
       content: userMessage,
@@ -138,7 +177,6 @@ export default function ChatPage() {
 
     updateChatMessages(chatId, newMessages);
 
-    // Auto-title from first message
     const currentChat = getChatById(chatId);
     if (
       currentChat &&
@@ -156,15 +194,20 @@ export default function ChatPage() {
 
     abortControllerRef.current = new AbortController();
 
+    const currentSettings = loadSettings();
+
     try {
       let finalText = "";
 
       await sendChatRequestStream(
         {
-          apiUrl: settings.apiUrl,
-          apiKey: settings.apiKey,
-          model: settings.model,
+          apiUrl: currentSettings.apiUrl,
+          apiKey: currentSettings.apiKey,
+          model: currentSettings.model,
           messages: newMessages,
+          temperature: currentSettings.temperature,
+          maxTokens: currentSettings.maxTokens,
+          systemPrompt: currentSettings.systemPrompt,
         },
         (chunk, fullText) => {
           setIsStreaming(true);
@@ -213,7 +256,6 @@ export default function ChatPage() {
     if (abortControllerRef.current) abortControllerRef.current.abort();
   }
 
-  /* Keyboard shortcuts */
   useEffect(() => {
     function handleKeyDown(e) {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
@@ -222,15 +264,28 @@ export default function ChatPage() {
       }
       if ((e.ctrlKey || e.metaKey) && e.key === "b") {
         e.preventDefault();
-        setSidebarOpen((prev) => !prev);
+        if (window.innerWidth >= 768) {
+          toggleLeftCollapsed();
+        } else {
+          setLeftSidebarOpen((prev) => !prev);
+        }
       }
-      if (e.key === "Escape" && sidebarOpen) {
-        setSidebarOpen(false);
+      if ((e.ctrlKey || e.metaKey) && e.key === "j") {
+        e.preventDefault();
+        if (window.innerWidth >= 768) {
+          toggleRightCollapsed();
+        } else {
+          setRightSidebarOpen((prev) => !prev);
+        }
+      }
+      if (e.key === "Escape") {
+        setLeftSidebarOpen(false);
+        setRightSidebarOpen(false);
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleNewChat, sidebarOpen]);
+  }, [handleNewChat, leftCollapsed, rightCollapsed]);
 
   if (!mounted) return null;
 
@@ -270,6 +325,7 @@ export default function ChatPage() {
   }
 
   const isActive = isLoading || isStreaming;
+  const hasSystemPrompt = !!settings?.systemPrompt?.trim();
 
   return (
     <div
@@ -283,82 +339,121 @@ export default function ChatPage() {
         onSelectChat={handleSelectChat}
         onRenameChat={handleRenameChat}
         onDeleteChat={handleDeleteChat}
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        isOpen={leftSidebarOpen}
+        onClose={() => setLeftSidebarOpen(false)}
+        isCollapsed={leftCollapsed}
+        onToggleCollapse={toggleLeftCollapsed}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
+        {/* Mobile top bar */}
         <div
-          className="border-b px-4 py-3 flex items-center justify-between"
+          className="md:hidden border-b px-3 py-2 flex items-center justify-between"
           style={{
             borderColor: "var(--border-color)",
             background: "var(--bg-primary)",
           }}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="md:hidden p-2 rounded-lg"
-              style={{ color: "var(--text-secondary)" }}
-              aria-label="Open sidebar"
-            >
-              <MenuIcon size={20} />
-            </button>
-            <div className="w-8 h-8 rounded-lg gradient-btn flex items-center justify-center flex-shrink-0">
-              <BotIcon size={16} />
+          <button
+            onClick={() => setLeftSidebarOpen(true)}
+            className="p-2 rounded-lg"
+            style={{ color: "var(--text-secondary)" }}
+            aria-label="Open chats"
+          >
+            <MenuIcon size={18} />
+          </button>
+
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg gradient-btn flex items-center justify-center flex-shrink-0">
+              <BotIcon size={14} />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 max-w-[180px]">
               <p
-                className="text-sm font-semibold leading-tight truncate"
+                className="text-xs font-semibold truncate"
                 style={{ color: "var(--text-primary)" }}
               >
                 {settings?.model || "AI Assistant"}
               </p>
-              <p
-                className="text-xs leading-tight flex items-center gap-1.5"
-                style={{ color: "var(--text-muted)" }}
-              >
-                <span className="truncate">
-                  {settings?.apiUrl?.replace(/^https?:\/\//, "").split("/")[0]}
-                </span>
+              <div className="flex items-center gap-1">
+                {hasSystemPrompt && (
+                  <span
+                    className="text-[9px] px-1 py-0.5 rounded font-medium"
+                    style={{
+                      background: "rgba(124, 58, 237, 0.15)",
+                      color: "var(--accent-light)",
+                    }}
+                  >
+                    Role
+                  </span>
+                )}
                 {isStreaming && (
                   <span
-                    className="flex items-center gap-1 flex-shrink-0"
+                    className="text-[10px] flex items-center gap-1"
                     style={{ color: "var(--accent-light)" }}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-light)] animate-pulse" />
+                    <span className="w-1 h-1 rounded-full bg-[var(--accent-light)] animate-pulse" />
                     streaming
                   </span>
                 )}
-              </p>
+              </div>
             </div>
           </div>
 
           <button
-            onClick={handleNewChat}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors"
-            style={{
-              background: "var(--bg-secondary)",
-              borderColor: "var(--border-color)",
-              color: "var(--text-secondary)",
-            }}
+            onClick={() => setRightSidebarOpen(true)}
+            className="p-2 rounded-lg"
+            style={{ color: "var(--text-secondary)" }}
+            aria-label="Open settings"
           >
-            <PlusIcon size={12} />
-            New Chat
+            <SlidersIcon size={18} />
           </button>
         </div>
 
-        {/* Messages */}
+        {/* Desktop status strip */}
+        {(isStreaming || hasSystemPrompt) && (
+          <div
+            className="hidden md:flex items-center justify-center gap-3 py-1.5 border-b"
+            style={{ borderColor: "var(--border-color)" }}
+          >
+            {hasSystemPrompt && (
+              <span
+                className="text-[10px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1"
+                style={{
+                  background: "rgba(124, 58, 237, 0.15)",
+                  color: "var(--accent-light)",
+                }}
+                title={settings.systemPrompt}
+              >
+                <SparkleIcon size={9} />
+                Role active
+              </span>
+            )}
+            {isStreaming && (
+              <span
+                className="flex items-center gap-1 text-xs"
+                style={{ color: "var(--accent-light)" }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-light)] animate-pulse" />
+                streaming
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Messages — now uses dynamic width */}
         <MessageList
           messages={messages}
           isLoading={isLoading && !isStreaming}
+          isGenerating={isActive}
+          isStreaming={isStreaming}
+          maxWidth={contentMaxWidth}
         />
 
-        {/* Error */}
         {error && (
           <div className="px-4 pb-2 fade-in">
-            <div className="max-w-3xl mx-auto">
+            <div
+              className={`${contentMaxWidth} mx-auto transition-all duration-300`}
+            >
               <div
                 className="flex items-start gap-2 p-3 rounded-lg text-sm"
                 style={{
@@ -380,10 +475,11 @@ export default function ChatPage() {
           </div>
         )}
 
-        {/* Stop Button */}
         {isActive && (
           <div className="px-4 pb-2 fade-in">
-            <div className="max-w-3xl mx-auto flex justify-center">
+            <div
+              className={`${contentMaxWidth} mx-auto flex justify-center transition-all duration-300`}
+            >
               <button
                 onClick={handleStop}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium border transition-colors"
@@ -400,11 +496,23 @@ export default function ChatPage() {
           </div>
         )}
 
-        {/* Input */}
-        <ChatInput ref={chatInputRef} onSend={handleSend} disabled={isActive} />
+        {/* Input — now uses dynamic width too */}
+        <ChatInput
+          ref={chatInputRef}
+          onSend={handleSend}
+          disabled={isActive}
+          maxWidth={contentMaxWidth}
+        />
       </div>
 
-      {/* Toast */}
+      <SettingsSidebar
+        isOpen={rightSidebarOpen}
+        onClose={() => setRightSidebarOpen(false)}
+        onSettingsChange={handleSettingsChange}
+        isCollapsed={rightCollapsed}
+        onToggleCollapse={toggleRightCollapsed}
+      />
+
       {toast && (
         <div className={`toast toast-in ${toast.type}`} key={toast.id}>
           {toast.type === "success" ? (
@@ -419,6 +527,7 @@ export default function ChatPage() {
   );
 }
 
+/* ─── Icons ────────────────────────────────────────────────────────────────── */
 function BotIcon({ size = 20 }) {
   return (
     <svg
@@ -544,7 +653,7 @@ function MenuIcon({ size = 20 }) {
     </svg>
   );
 }
-function PlusIcon({ size = 20 }) {
+function SlidersIcon({ size = 20 }) {
   return (
     <svg
       width={size}
@@ -552,12 +661,35 @@ function PlusIcon({ size = 20 }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.5"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <line x1="5" y1="12" x2="19" y2="12" />
+      <line x1="4" y1="21" x2="4" y2="14" />
+      <line x1="4" y1="10" x2="4" y2="3" />
+      <line x1="12" y1="21" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12" y2="3" />
+      <line x1="20" y1="21" x2="20" y2="16" />
+      <line x1="20" y1="12" x2="20" y2="3" />
+      <line x1="1" y1="14" x2="7" y2="14" />
+      <line x1="9" y1="8" x2="15" y2="8" />
+      <line x1="17" y1="16" x2="23" y2="16" />
+    </svg>
+  );
+}
+function SparkleIcon({ size = 20 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth="1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
     </svg>
   );
 }

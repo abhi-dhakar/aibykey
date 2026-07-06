@@ -1,80 +1,95 @@
 // src/components/ChatMessage.js
 
-"use client";
+'use client'
 
-import { useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeHighlight from "rehype-highlight";
-import CodeBlock from "./CodeBlock";
-import { MessageAttachment } from "./FilePreview";
+import { useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import rehypeHighlight from 'rehype-highlight'
+import CodeBlock from './CodeBlock'
+import { MessageAttachment } from './FilePreview'
 
 export default function ChatMessage({
   role,
   content,
   attachments = [],
   isLoading = false,
+  isStreaming = false,
 }) {
-  const isUser = role === "user";
-  const [copiedMessage, setCopiedMessage] = useState(false);
+  const isUser = role === 'user'
+  const [copiedMessage, setCopiedMessage] = useState(false)
 
   async function handleCopyMessage() {
     try {
-      let text = content;
+      let text = content
       if (attachments.length > 0) {
         text +=
-          "\n\n[Attached files: " +
-          attachments.map((a) => a.name).join(", ") +
-          "]";
+          '\n\n[Attached files: ' +
+          attachments.map((a) => a.name).join(', ') +
+          ']'
       }
-      await navigator.clipboard.writeText(text);
-      setCopiedMessage(true);
-      setTimeout(() => setCopiedMessage(false), 2000);
+      await navigator.clipboard.writeText(text)
+      setCopiedMessage(true)
+      setTimeout(() => setCopiedMessage(false), 2000)
     } catch (err) {
-      console.error("Copy failed:", err);
+      console.error('Copy failed:', err)
     }
   }
 
+  /* Show copy button for BOTH user and assistant, but not while loading/streaming */
+  const showCopyButton = !isLoading && !isStreaming && content
+
   return (
     <div
-      className={`flex gap-3 w-full min-w-0 fade-in-up group ${
-        isUser ? "justify-end" : "justify-start"
-      }`}
+      className={`flex gap-3 w-full group ${isUser ? 'justify-end' : 'justify-start'
+        } ${isStreaming ? 'streaming-message-enter' : ''}`}
+      style={{ minWidth: 0 }}
     >
-      {/* Assistant Avatar */}
+      {/* Assistant Avatar — glows while streaming */}
       {!isUser && (
-        <div className="flex-shrink-0 w-8 h-8 rounded-full gradient-btn flex items-center justify-center mt-1">
+        <div
+          className={`flex-shrink-0 w-8 h-8 rounded-full gradient-btn flex items-center justify-center mt-1 transition-all duration-300 ${isStreaming ? 'streaming-avatar-glow' : ''
+            }`}
+        >
           <BotIcon size={16} />
         </div>
       )}
 
-      {/* Message Content */}
+      {/* Message Content Wrapper */}
       <div
-        className={`flex flex-col min-w-0 ${
-          isUser ? "items-end max-w-[85%]" : "items-start max-w-[85%] flex-1"
-        }`}
+        className={`flex flex-col ${isUser ? 'items-end' : 'items-start flex-1'}`}
+        style={{
+          minWidth: 0,
+          maxWidth: isUser ? '85%' : 'calc(100% - 44px)',
+        }}
       >
+        {/* Bubble */}
         <div
           className={`
-            px-4 py-3 rounded-2xl text-sm leading-relaxed min-w-0 w-full
-            ${
-              isUser
-                ? "rounded-tr-sm w-auto text-white"
-                : "rounded-tl-sm border"
+            px-4 py-3 rounded-2xl text-sm leading-relaxed
+            ${isUser
+              ? 'rounded-tr-sm text-white'
+              : 'rounded-tl-sm border w-full'
             }
           `}
-          style={
-            isUser
+          style={{
+            minWidth: 0,
+            maxWidth: '100%',
+            overflow: 'hidden',
+            ...(isUser
               ? {
-                  background: "var(--user-bubble-bg)",
-                  color: "var(--user-bubble-text)",
-                }
+                background: 'var(--user-bubble-bg)',
+                color: 'var(--user-bubble-text)',
+              }
               : {
-                  background: "var(--bg-card)",
-                  borderColor: "var(--border-color)",
-                  color: "var(--text-primary)",
-                }
-          }
+                background: 'var(--bg-card)',
+                borderColor: isStreaming
+                  ? 'var(--accent-primary)'
+                  : 'var(--border-color)',
+                color: 'var(--text-primary)',
+                transition: 'border-color 0.4s ease',
+              }),
+          }}
         >
           {/* Attachments */}
           {attachments && attachments.length > 0 && (
@@ -91,7 +106,10 @@ export default function ChatMessage({
           ) : isUser ? (
             <p className="whitespace-pre-wrap break-words">{content}</p>
           ) : (
-            <div className="markdown-body min-w-0">
+            <div
+              className="markdown-body"
+              style={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}
+            >
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[rehypeHighlight]}
@@ -99,28 +117,49 @@ export default function ChatMessage({
                   pre({ children }) {
                     const codeElement = Array.isArray(children)
                       ? children[0]
-                      : children;
-                    const className = codeElement?.props?.className || "";
-                    const match = className.match(/language-(\w+)/);
-                    const language = match ? match[1] : "";
+                      : children
+                    const className = codeElement?.props?.className || ''
+                    const match = className.match(/language-(\w+)/)
+                    const language = match ? match[1] : ''
                     return (
-                      <CodeBlock language={language}>{children}</CodeBlock>
-                    );
+                      <CodeBlock language={language} isStreaming={isStreaming}>
+                        {children}
+                      </CodeBlock>
+                    )
                   },
                 }}
               >
-                {content || ""}
+                {content || ''}
               </ReactMarkdown>
+              {/* Blinking cursor appended only while streaming */}
+              {isStreaming && <span className="streaming-cursor" />}
             </div>
           )}
         </div>
 
-        {/* Copy Button */}
-        {!isUser && !isLoading && content && (
+        {/* ═══════════════════════════════════════════════════════
+            COPY BUTTON — Always visible on both desktop & mobile
+        ═══════════════════════════════════════════════════════ */}
+        {showCopyButton && (
           <button
             onClick={handleCopyMessage}
-            className="mt-1.5 px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity"
-            style={{ color: copiedMessage ? "#22c55e" : "var(--text-muted)" }}
+            className="mt-1.5 px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors"
+            style={{
+              color: copiedMessage ? '#22c55e' : 'var(--text-muted)',
+              opacity: copiedMessage ? 1 : 0.7,
+            }}
+            onMouseEnter={(e) => {
+              if (!copiedMessage) {
+                e.currentTarget.style.color = 'var(--text-primary)'
+                e.currentTarget.style.opacity = '1'
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!copiedMessage) {
+                e.currentTarget.style.color = 'var(--text-muted)'
+                e.currentTarget.style.opacity = '0.7'
+              }
+            }}
             aria-label="Copy message"
           >
             {copiedMessage ? (
@@ -143,36 +182,38 @@ export default function ChatMessage({
         <div
           className="flex-shrink-0 w-8 h-8 rounded-full border flex items-center justify-center mt-1"
           style={{
-            background: "var(--bg-card)",
-            borderColor: "var(--border-color)",
+            background: 'var(--bg-card)',
+            borderColor: 'var(--border-color)',
           }}
         >
           <UserIcon size={16} />
         </div>
       )}
     </div>
-  );
+  )
 }
 
+/* ─── Typing Dots ──────────────────────────────────────────────────────────── */
 function TypingDots() {
   return (
     <div className="flex items-center gap-1 py-1">
       <span
         className="w-2 h-2 rounded-full animate-bounce"
-        style={{ background: "var(--text-secondary)", animationDelay: "0ms" }}
+        style={{ background: 'var(--text-secondary)', animationDelay: '0ms' }}
       />
       <span
         className="w-2 h-2 rounded-full animate-bounce"
-        style={{ background: "var(--text-secondary)", animationDelay: "150ms" }}
+        style={{ background: 'var(--text-secondary)', animationDelay: '150ms' }}
       />
       <span
         className="w-2 h-2 rounded-full animate-bounce"
-        style={{ background: "var(--text-secondary)", animationDelay: "300ms" }}
+        style={{ background: 'var(--text-secondary)', animationDelay: '300ms' }}
       />
     </div>
-  );
+  )
 }
 
+/* ─── Icons ────────────────────────────────────────────────────────────────── */
 function BotIcon({ size = 20 }) {
   return (
     <svg
@@ -191,7 +232,7 @@ function BotIcon({ size = 20 }) {
       <line x1="8" y1="16" x2="8" y2="16" />
       <line x1="16" y1="16" x2="16" y2="16" />
     </svg>
-  );
+  )
 }
 
 function UserIcon({ size = 20 }) {
@@ -205,12 +246,12 @@ function UserIcon({ size = 20 }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      style={{ color: "var(--text-secondary)" }}
+      style={{ color: 'var(--text-secondary)' }}
     >
       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
       <circle cx="12" cy="7" r="4" />
     </svg>
-  );
+  )
 }
 
 function CopySmallIcon({ size = 20 }) {
@@ -228,7 +269,7 @@ function CopySmallIcon({ size = 20 }) {
       <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </svg>
-  );
+  )
 }
 
 function CheckSmallIcon({ size = 20 }) {
@@ -245,5 +286,5 @@ function CheckSmallIcon({ size = 20 }) {
     >
       <polyline points="20 6 9 17 4 12" />
     </svg>
-  );
+  )
 }

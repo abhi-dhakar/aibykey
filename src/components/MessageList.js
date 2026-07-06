@@ -6,30 +6,48 @@ import { useEffect, useRef } from "react";
 import ChatMessage from "./ChatMessage";
 
 /* ─── Scrollable Message List with Auto-Scroll ────────────────────────────── */
-export default function MessageList({ messages, isLoading }) {
+export default function MessageList({
+  messages,
+  isLoading,
+  isGenerating = false,
+  isStreaming = false,
+  maxWidth = "max-w-3xl",
+}) {
   const bottomRef = useRef(null);
+  const wasGeneratingRef = useRef(isGenerating);
+  const prevMessagesRef = useRef(null);
 
-  /* Auto scroll to bottom whenever messages change */
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isLoading]);
+    const isTransitionToTrue = !wasGeneratingRef.current && isGenerating;
+    const isTransitionToFalse = wasGeneratingRef.current && !isGenerating;
+    const messagesChangedWhileNotGenerating = !isGenerating && messages !== prevMessagesRef.current;
+
+    if (isTransitionToTrue || isTransitionToFalse || messagesChangedWhileNotGenerating) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+
+    wasGeneratingRef.current = isGenerating;
+    prevMessagesRef.current = messages;
+  }, [messages, isGenerating]);
 
   /* ── Empty State ── */
   if (messages.length === 0 && !isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
+        <div className="text-center max-w-md fade-in-up">
           <div className="w-16 h-16 rounded-2xl gradient-btn flex items-center justify-center mx-auto mb-4 pulse-glow">
             <SparkleIcon size={28} />
           </div>
-          <h2 className="text-2xl font-bold text-[#f5f5f5] mb-2">
+          <h2
+            className="text-2xl font-bold mb-2"
+            style={{ color: "var(--text-primary)" }}
+          >
             How can I help you today?
           </h2>
-          <p className="text-sm text-[#666]">
+          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
             Ask me anything. Type your message below to get started.
           </p>
 
-          {/* Example prompts */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-8">
             {[
               "Explain quantum computing",
@@ -39,7 +57,18 @@ export default function MessageList({ messages, isLoading }) {
             ].map((prompt) => (
               <div
                 key={prompt}
-                className="p-3 rounded-lg bg-[#1a1a1a] border border-[#2e2e2e] text-xs text-[#a0a0a0] text-left hover:border-[#444] transition-all cursor-default"
+                className="p-3 rounded-lg border text-xs text-left transition-all cursor-default"
+                style={{
+                  background: "var(--bg-secondary)",
+                  borderColor: "var(--border-color)",
+                  color: "var(--text-secondary)",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = "var(--border-hover)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = "var(--border-color)";
+                }}
               >
                 {prompt}
               </div>
@@ -53,17 +82,41 @@ export default function MessageList({ messages, isLoading }) {
   /* ── Messages ── */
   return (
     <div className="flex-1 overflow-y-auto px-4 py-6">
-      <div className="max-w-3xl mx-auto space-y-6 min-w-0">
-        {messages.map((msg, index) => (
-          <ChatMessage key={index} role={msg.role} content={msg.content} />
-        ))}
+      <div
+        className={`${maxWidth} mx-auto space-y-6 min-w-0 transition-all duration-300`}
+      >
+        {messages.map((msg, index) => {
+          const isLast = index === messages.length - 1;
+          const isEmptyAssistant = msg.role === "assistant" && !msg.content;
+          /* Mark the final assistant message as actively streaming */
+          const isLastStreaming = isLast && msg.role === "assistant" && isStreaming;
 
-        {/* Loading typing indicator */}
-        {isLoading && (
-          <ChatMessage role="assistant" content="" isLoading={true} />
-        )}
+          if (isLast && isEmptyAssistant && isLoading) {
+            return (
+              <ChatMessage
+                key={index}
+                role="assistant"
+                content=""
+                isLoading={true}
+              />
+            );
+          }
 
-        {/* Invisible marker for auto-scroll */}
+          if (isEmptyAssistant && !isLoading) {
+            return null;
+          }
+
+          return (
+            <ChatMessage
+              key={index}
+              role={msg.role}
+              content={msg.content}
+              attachments={msg.attachments}
+              isStreaming={isLastStreaming}
+            />
+          );
+        })}
+
         <div ref={bottomRef} />
       </div>
     </div>
