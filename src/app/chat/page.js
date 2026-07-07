@@ -54,14 +54,13 @@ export default function ChatPage() {
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  /* ─── Dynamic max-width based on collapsed sidebar count ─── */
   const contentMaxWidth = useMemo(() => {
     const bothCollapsed = leftCollapsed && rightCollapsed;
     const oneCollapsed = leftCollapsed || rightCollapsed;
 
-    if (bothCollapsed) return "max-w-5xl"; // 1024px — very wide
-    if (oneCollapsed) return "max-w-4xl"; // 896px — wider
-    return "max-w-3xl"; // 768px — normal (default)
+    if (bothCollapsed) return "max-w-5xl";
+    if (oneCollapsed) return "max-w-4xl";
+    return "max-w-3xl";
   }, [leftCollapsed, rightCollapsed]);
 
   useEffect(() => {
@@ -163,12 +162,21 @@ export default function ChatPage() {
       setChats(loadChats());
     }
 
+    // Get fresh settings so model is correct
+    const currentSettings = loadSettings();
+    const activeModel = currentSettings.model;
+
     const userMsg = {
       role: "user",
       content: userMessage,
       attachments: attachments.length > 0 ? attachments : undefined,
     };
-    const assistantPlaceholder = { role: "assistant", content: "" };
+    // 🔥 assistant placeholder now includes model
+    const assistantPlaceholder = {
+      role: "assistant",
+      content: "",
+      model: activeModel,
+    };
     const newMessages = [...messages, userMsg];
 
     setMessages([...newMessages, assistantPlaceholder]);
@@ -194,8 +202,6 @@ export default function ChatPage() {
 
     abortControllerRef.current = new AbortController();
 
-    const currentSettings = loadSettings();
-
     try {
       let finalText = "";
 
@@ -203,7 +209,7 @@ export default function ChatPage() {
         {
           apiUrl: currentSettings.apiUrl,
           apiKey: currentSettings.apiKey,
-          model: currentSettings.model,
+          model: activeModel,
           messages: newMessages,
           temperature: currentSettings.temperature,
           maxTokens: currentSettings.maxTokens,
@@ -218,6 +224,7 @@ export default function ChatPage() {
             updated[updated.length - 1] = {
               role: "assistant",
               content: fullText,
+              model: activeModel, // 🔥 preserve model in streaming
             };
             return updated;
           });
@@ -225,9 +232,10 @@ export default function ChatPage() {
         abortControllerRef.current.signal,
       );
 
+      // 🔥 final message keeps the model
       const completeMessages = [
         ...newMessages,
-        { role: "assistant", content: finalText },
+        { role: "assistant", content: finalText, model: activeModel },
       ];
       updateChatMessages(chatId, completeMessages);
       setChats(loadChats());
@@ -440,7 +448,6 @@ export default function ChatPage() {
           </div>
         )}
 
-        {/* Messages — now uses dynamic width */}
         <MessageList
           messages={messages}
           isLoading={isLoading && !isStreaming}
@@ -496,7 +503,6 @@ export default function ChatPage() {
           </div>
         )}
 
-        {/* Input — now uses dynamic width too */}
         <ChatInput
           ref={chatInputRef}
           onSend={handleSend}
@@ -530,16 +536,8 @@ export default function ChatPage() {
 /* ─── Icons ────────────────────────────────────────────────────────────────── */
 function BotIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="white"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="11" width="18" height="10" rx="2" />
       <circle cx="12" cy="5" r="2" />
       <path d="M12 7v4" />
@@ -550,17 +548,9 @@ function BotIcon({ size = 20 }) {
 }
 function AlertIcon({ size = 20, className = "" }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className={className}>
       <circle cx="12" cy="12" r="10" />
       <line x1="12" y1="8" x2="12" y2="12" />
       <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -569,17 +559,9 @@ function AlertIcon({ size = 20, className = "" }) {
 }
 function CheckCircleIcon({ size = 20, className = "" }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className={className}>
       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
       <polyline points="22 4 12 14.01 9 11.01" />
     </svg>
@@ -587,16 +569,8 @@ function CheckCircleIcon({ size = 20, className = "" }) {
 }
 function GearIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
     </svg>
@@ -604,16 +578,8 @@ function GearIcon({ size = 20 }) {
 }
 function CloseIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
     </svg>
@@ -621,32 +587,16 @@ function CloseIcon({ size = 20 }) {
 }
 function StopIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="6" y="6" width="12" height="12" rx="2" />
     </svg>
   );
 }
 function MenuIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="3" y1="6" x2="21" y2="6" />
       <line x1="3" y1="12" x2="21" y2="12" />
       <line x1="3" y1="18" x2="21" y2="18" />
@@ -655,16 +605,8 @@ function MenuIcon({ size = 20 }) {
 }
 function SlidersIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="4" y1="21" x2="4" y2="14" />
       <line x1="4" y1="10" x2="4" y2="3" />
       <line x1="12" y1="21" x2="12" y2="12" />
@@ -679,16 +621,8 @@ function SlidersIcon({ size = 20 }) {
 }
 function SparkleIcon({ size = 20 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      stroke="currentColor"
-      strokeWidth="1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"
+      stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
     </svg>
   );

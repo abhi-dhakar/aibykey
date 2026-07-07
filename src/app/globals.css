@@ -1110,3 +1110,28 @@ html.light .hljs-builtin-name {
   0%, 100% { opacity: 1;   transform: scale(1);    }
   50%       { opacity: 0.4; transform: scale(0.75); }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   NAVBAR THEME-AWARE BACKGROUND
+═══════════════════════════════════════════════════════════════════════════════ */
+
+/* Dark mode default */
+.navbar-glass {
+  background: rgba(15, 15, 15, 0.4);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.navbar-glass[data-scrolled="true"] {
+  background: rgba(15, 15, 15, 0.75);
+}
+
+/* Light mode overrides */
+html.light .navbar-glass {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+html.light .navbar-glass[data-scrolled="true"] {
+  background: rgba(255, 255, 255, 0.85);
+}

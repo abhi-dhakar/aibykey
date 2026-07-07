@@ -13,6 +13,7 @@ export default function ChatMessage({
   role,
   content,
   attachments = [],
+  model,
   isLoading = false,
   isStreaming = false,
 }) {
@@ -36,149 +37,83 @@ export default function ChatMessage({
     }
   }
 
-  /* Show copy button for BOTH user and assistant, but not while loading/streaming */
   const showCopyButton = !isLoading && !isStreaming && content
 
-  return (
-    <div
-      className={`flex gap-3 w-full group ${isUser ? 'justify-end' : 'justify-start'
-        } ${isStreaming ? 'streaming-message-enter' : ''}`}
-      style={{ minWidth: 0 }}
-    >
-      {/* Assistant Avatar — glows while streaming */}
-      {!isUser && (
-        <div
-          className={`flex-shrink-0 w-8 h-8 rounded-full gradient-btn flex items-center justify-center mt-1 transition-all duration-300 ${isStreaming ? 'streaming-avatar-glow' : ''
-            }`}
-        >
-          <BotIcon size={16} />
-        </div>
-      )}
-
-      {/* Message Content Wrapper */}
+  /* ═══════════════════════════════════════════════════════════
+     USER MESSAGE — Aligned RIGHT with avatar beside
+  ═══════════════════════════════════════════════════════════ */
+  if (isUser) {
+    return (
       <div
-        className={`flex flex-col ${isUser ? 'items-end' : 'items-start flex-1'}`}
-        style={{
-          minWidth: 0,
-          maxWidth: isUser ? '85%' : 'calc(100% - 44px)',
-        }}
+        className="flex gap-3 w-full justify-end group"
+        style={{ minWidth: 0 }}
       >
-        {/* Bubble */}
         <div
-          className={`
-            px-4 py-3 rounded-2xl text-sm leading-relaxed
-            ${isUser
-              ? 'rounded-tr-sm text-white'
-              : 'rounded-tl-sm border w-full'
-            }
-          `}
-          style={{
-            minWidth: 0,
-            maxWidth: '100%',
-            overflow: 'hidden',
-            ...(isUser
-              ? {
-                background: 'var(--user-bubble-bg)',
-                color: 'var(--user-bubble-text)',
-              }
-              : {
-                background: 'var(--bg-card)',
-                borderColor: isStreaming
-                  ? 'var(--accent-primary)'
-                  : 'var(--border-color)',
-                color: 'var(--text-primary)',
-                transition: 'border-color 0.4s ease',
-              }),
-          }}
+          className="flex flex-col items-end"
+          style={{ minWidth: 0, maxWidth: '85%' }}
         >
-          {/* Attachments */}
-          {attachments && attachments.length > 0 && (
-            <div className="mb-2 space-y-2">
-              {attachments.map((att, idx) => (
-                <MessageAttachment key={idx} attachment={att} />
-              ))}
-            </div>
-          )}
+          {/* Bubble */}
+          <div
+            className="px-4 py-3 rounded-2xl rounded-tr-sm text-white text-sm leading-relaxed"
+            style={{
+              minWidth: 0,
+              maxWidth: '100%',
+              overflow: 'hidden',
+              background: 'var(--user-bubble-bg)',
+              color: 'var(--user-bubble-text)',
+            }}
+          >
+            {/* Attachments */}
+            {attachments && attachments.length > 0 && (
+              <div className="mb-2 space-y-2">
+                {attachments.map((att, idx) => (
+                  <MessageAttachment key={idx} attachment={att} />
+                ))}
+              </div>
+            )}
 
-          {/* Content */}
-          {isLoading ? (
-            <TypingDots />
-          ) : isUser ? (
             <p className="whitespace-pre-wrap break-words">{content}</p>
-          ) : (
-            <div
-              className="markdown-body"
-              style={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}
+          </div>
+
+          {/* Copy Button */}
+          {showCopyButton && (
+            <button
+              onClick={handleCopyMessage}
+              className="mt-1.5 px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors"
+              style={{
+                color: copiedMessage ? '#22c55e' : 'var(--text-muted)',
+                opacity: copiedMessage ? 1 : 0.7,
+              }}
+              onMouseEnter={(e) => {
+                if (!copiedMessage) {
+                  e.currentTarget.style.color = 'var(--text-primary)'
+                  e.currentTarget.style.opacity = '1'
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!copiedMessage) {
+                  e.currentTarget.style.color = 'var(--text-muted)'
+                  e.currentTarget.style.opacity = '0.7'
+                }
+              }}
+              aria-label="Copy message"
             >
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                rehypePlugins={[rehypeHighlight]}
-                components={{
-                  pre({ children }) {
-                    const codeElement = Array.isArray(children)
-                      ? children[0]
-                      : children
-                    const className = codeElement?.props?.className || ''
-                    const match = className.match(/language-(\w+)/)
-                    const language = match ? match[1] : ''
-                    return (
-                      <CodeBlock language={language} isStreaming={isStreaming}>
-                        {children}
-                      </CodeBlock>
-                    )
-                  },
-                }}
-              >
-                {content || ''}
-              </ReactMarkdown>
-              {/* Blinking cursor appended only while streaming */}
-              {isStreaming && <span className="streaming-cursor" />}
-            </div>
+              {copiedMessage ? (
+                <>
+                  <CheckSmallIcon size={12} />
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <CopySmallIcon size={12} />
+                  Copy
+                </>
+              )}
+            </button>
           )}
         </div>
 
-        {/* ═══════════════════════════════════════════════════════
-            COPY BUTTON — Always visible on both desktop & mobile
-        ═══════════════════════════════════════════════════════ */}
-        {showCopyButton && (
-          <button
-            onClick={handleCopyMessage}
-            className="mt-1.5 px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors"
-            style={{
-              color: copiedMessage ? '#22c55e' : 'var(--text-muted)',
-              opacity: copiedMessage ? 1 : 0.7,
-            }}
-            onMouseEnter={(e) => {
-              if (!copiedMessage) {
-                e.currentTarget.style.color = 'var(--text-primary)'
-                e.currentTarget.style.opacity = '1'
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!copiedMessage) {
-                e.currentTarget.style.color = 'var(--text-muted)'
-                e.currentTarget.style.opacity = '0.7'
-              }
-            }}
-            aria-label="Copy message"
-          >
-            {copiedMessage ? (
-              <>
-                <CheckSmallIcon size={12} />
-                Copied!
-              </>
-            ) : (
-              <>
-                <CopySmallIcon size={12} />
-                Copy
-              </>
-            )}
-          </button>
-        )}
-      </div>
-
-      {/* User Avatar */}
-      {isUser && (
+        {/* User Avatar */}
         <div
           className="flex-shrink-0 w-8 h-8 rounded-full border flex items-center justify-center mt-1"
           style={{
@@ -188,6 +123,150 @@ export default function ChatMessage({
         >
           <UserIcon size={16} />
         </div>
+      </div>
+    )
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     ASSISTANT MESSAGE — Avatar + model ABOVE, bubble FULL WIDTH below
+  ═══════════════════════════════════════════════════════════ */
+  return (
+    <div
+      className={`flex flex-col w-full group ${
+        isStreaming ? 'streaming-message-enter' : ''
+      }`}
+      style={{ minWidth: 0 }}
+    >
+      {/* ─── Header row: Avatar + Model name ─── */}
+      <div className="flex items-center gap-2 mb-2">
+        {/* Avatar */}
+        <div
+          className={`flex-shrink-0 w-7 h-7 rounded-full gradient-btn flex items-center justify-center transition-all duration-300 ${
+            isStreaming ? 'streaming-avatar-glow' : ''
+          }`}
+        >
+          <BotIcon size={14} />
+        </div>
+
+        {/* Model name */}
+        {model && (
+          <span
+            className="text-[12px] font-mono font-medium truncate"
+            style={{ color: 'var(--text-primary)' }}
+            title={model}
+          >
+            {model}
+          </span>
+        )}
+
+        {/* Streaming indicator */}
+        {isStreaming && (
+          <span
+            className="flex items-center gap-1 text-[10px]"
+            style={{ color: 'var(--accent-light)' }}
+          >
+            <span
+              className="w-1 h-1 rounded-full animate-pulse"
+              style={{ background: 'var(--accent-light)' }}
+            />
+            thinking
+          </span>
+        )}
+      </div>
+
+      {/* ─── Message bubble - FULL WIDTH ─── */}
+      <div
+        className="px-4 py-3 rounded-2xl border text-sm leading-relaxed w-full"
+        style={{
+          minWidth: 0,
+          maxWidth: '100%',
+          overflow: 'hidden',
+          background: 'var(--bg-card)',
+          borderColor: isStreaming
+            ? 'var(--accent-primary)'
+            : 'var(--border-color)',
+          color: 'var(--text-primary)',
+          transition: 'border-color 0.4s ease',
+        }}
+      >
+        {/* Attachments */}
+        {attachments && attachments.length > 0 && (
+          <div className="mb-2 space-y-2">
+            {attachments.map((att, idx) => (
+              <MessageAttachment key={idx} attachment={att} />
+            ))}
+          </div>
+        )}
+
+        {/* Content */}
+        {isLoading ? (
+          <TypingDots />
+        ) : (
+          <div
+            className="markdown-body"
+            style={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}
+          >
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              rehypePlugins={[rehypeHighlight]}
+              components={{
+                pre({ children }) {
+                  const codeElement = Array.isArray(children)
+                    ? children[0]
+                    : children
+                  const className = codeElement?.props?.className || ''
+                  const match = className.match(/language-(\w+)/)
+                  const language = match ? match[1] : ''
+                  return (
+                    <CodeBlock language={language} isStreaming={isStreaming}>
+                      {children}
+                    </CodeBlock>
+                  )
+                },
+              }}
+            >
+              {content || ''}
+            </ReactMarkdown>
+            {isStreaming && <span className="streaming-cursor" />}
+          </div>
+        )}
+      </div>
+
+      {/* ─── Copy Button ─── */}
+      {showCopyButton && (
+        <button
+          onClick={handleCopyMessage}
+          className="mt-1.5 self-start px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors"
+          style={{
+            color: copiedMessage ? '#22c55e' : 'var(--text-muted)',
+            opacity: copiedMessage ? 1 : 0.7,
+          }}
+          onMouseEnter={(e) => {
+            if (!copiedMessage) {
+              e.currentTarget.style.color = 'var(--text-primary)'
+              e.currentTarget.style.opacity = '1'
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!copiedMessage) {
+              e.currentTarget.style.color = 'var(--text-muted)'
+              e.currentTarget.style.opacity = '0.7'
+            }
+          }}
+          aria-label="Copy message"
+        >
+          {copiedMessage ? (
+            <>
+              <CheckSmallIcon size={12} />
+              Copied!
+            </>
+          ) : (
+            <>
+              <CopySmallIcon size={12} />
+              Copy
+            </>
+          )}
+        </button>
       )}
     </div>
   )

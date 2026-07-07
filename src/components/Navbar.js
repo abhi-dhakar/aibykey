@@ -2,9 +2,10 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import ThemeToggle from "./ThemeToggle";
 
 const navLinks = [
@@ -16,100 +17,274 @@ const navLinks = [
 export default function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    function handleScroll() {
+      setScrolled(window.scrollY > 20);
+    }
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 h-16 bg-[var(--bg-primary)] border-b border-[var(--border-color)] backdrop-blur-lg bg-opacity-80">
+    <motion.nav
+      initial={{ y: -20, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      className="navbar-glass fixed top-0 left-0 right-0 z-50 h-16 transition-all duration-300"
+      style={{
+        borderBottom: `1px solid ${scrolled ? "var(--border-color)" : "transparent"}`,
+      }}
+      data-scrolled={scrolled}
+    >
       <div className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between">
-        {/* Logo */}
-        <Link
-          href="/"
-          className="flex items-center gap-2 group"
-          onClick={() => setMobileOpen(false)}
-        >
-          <div className="w-8 h-8 rounded-lg gradient-btn flex items-center justify-center pulse-glow">
-            <span className="text-white font-bold text-sm">AI</span>
-          </div>
-          <span className="font-semibold text-[var(--text-primary)] text-lg tracking-tight group-hover:opacity-90 transition-opacity">
+        {/* ═══════════════════════════════════════
+            LOGO
+        ═══════════════════════════════════════ */}
+        <Link href="/" className="flex items-center gap-2 group">
+          <motion.div
+            className="relative w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden"
+            style={{ background: "var(--accent-primary)" }}
+            whileHover={{ scale: 1.05, rotate: -5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 400, damping: 15 }}
+          >
+            {/* Animated shine */}
+            <motion.div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.3) 50%, transparent 60%)",
+              }}
+              animate={{ x: ["-100%", "200%"] }}
+              transition={{
+                duration: 3,
+                repeat: Infinity,
+                repeatDelay: 4,
+                ease: "easeInOut",
+              }}
+            />
+            <span className="text-white font-bold text-sm relative">AI</span>
+          </motion.div>
+
+          <span
+            className="font-semibold text-lg tracking-tight"
+            style={{ color: "var(--text-primary)" }}
+          >
             Universal<span className="gradient-text"> AI</span>
           </span>
         </Link>
 
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-1">
-          {navLinks.map(({ href, label, icon: Icon }) => {
-            const isActive = pathname === href;
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`
-                  flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all
-                  ${
-                    isActive
-                      ? "bg-[var(--accent-primary)] text-white shadow-lg"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                  }
-                `}
-                style={
-                  isActive ? { boxShadow: "0 4px 20px var(--accent-glow)" } : {}
-                }
-              >
-                <Icon size={16} />
-                {label}
-              </Link>
-            );
-          })}
+        {/* ═══════════════════════════════════════
+            DESKTOP NAV — Pill with sliding indicator
+        ═══════════════════════════════════════ */}
+        <div className="hidden md:flex items-center gap-2">
+          <div
+            className="relative flex items-center p-1 rounded-full border"
+            style={{
+              background: "var(--bg-card)",
+              borderColor: "var(--border-color)",
+            }}
+          >
+            {navLinks.map(({ href, label, icon: Icon }) => {
+              const isActive = pathname === href;
+              return (
+                <Link key={href} href={href} className="relative">
+                  <motion.div
+                    className="relative flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium transition-colors z-10"
+                    style={{
+                      color: isActive ? "#ffffff" : "var(--text-secondary)",
+                    }}
+                  >
+                    {/* Sliding active background */}
+                    {isActive && (
+                      <motion.div
+                        layoutId="navbar-active"
+                        className="absolute inset-0 rounded-full"
+                        style={{
+                          background: "var(--accent-primary)",
+                          boxShadow: "0 4px 20px var(--accent-glow)",
+                        }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 400,
+                          damping: 30,
+                        }}
+                      />
+                    )}
+                    <Icon size={14} className="relative" />
+                    <span className="relative">{label}</span>
+                  </motion.div>
+                </Link>
+              );
+            })}
+          </div>
 
           {/* Theme Toggle */}
-          <div className="ml-2 pl-2 border-l border-[var(--border-color)]">
+          <div className="ml-1">
             <ThemeToggle />
           </div>
         </div>
 
-        {/* Mobile: Theme + Menu */}
+        {/* ═══════════════════════════════════════
+            MOBILE: Theme + Menu
+        ═══════════════════════════════════════ */}
         <div className="md:hidden flex items-center gap-2">
           <ThemeToggle variant="compact" />
-          <button
+
+          <motion.button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all"
+            className="relative w-9 h-9 rounded-lg flex items-center justify-center border overflow-hidden"
+            style={{
+              background: mobileOpen
+                ? "var(--accent-primary)"
+                : "var(--bg-card)",
+              borderColor: mobileOpen
+                ? "var(--accent-primary)"
+                : "var(--border-color)",
+              color: mobileOpen ? "#ffffff" : "var(--text-secondary)",
+            }}
+            whileTap={{ scale: 0.9 }}
+            transition={{ type: "spring", stiffness: 400, damping: 15 }}
             aria-label="Toggle menu"
           >
-            {mobileOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              {mobileOpen ? (
+                <motion.div
+                  key="close"
+                  initial={{ rotate: -90, opacity: 0 }}
+                  animate={{ rotate: 0, opacity: 1 }}
+                  exit={{ rotate: 90, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <CloseIcon size={18} />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="menu"
+                  initial={{ rotate: 90, opacity: 0 }}
+                  animate={{ rotate: 0, opacity: 1 }}
+                  exit={{ rotate: -90, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <MenuIcon size={18} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
-      {mobileOpen && (
-        <div className="md:hidden absolute top-16 left-0 right-0 bg-[var(--bg-primary)] border-b border-[var(--border-color)] py-2 px-4 shadow-2xl scale-in">
-          {navLinks.map(({ href, label, icon: Icon }) => {
-            const isActive = pathname === href;
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => setMobileOpen(false)}
-                className={`
-                  flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium my-1 transition-all
-                  ${
-                    isActive
-                      ? "bg-[var(--accent-primary)] text-white"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                  }
-                `}
-              >
-                <Icon size={18} />
-                {label}
-              </Link>
-            );
-          })}
-        </div>
-      )}
-    </nav>
+      {/* ═══════════════════════════════════════
+          MOBILE MENU
+      ═══════════════════════════════════════ */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="md:hidden fixed inset-0 top-16 z-40"
+              style={{ background: "rgba(0, 0, 0, 0.4)" }}
+              onClick={() => setMobileOpen(false)}
+            />
+
+            {/* Menu */}
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="md:hidden absolute top-16 left-3 right-3 mt-2 rounded-2xl border shadow-2xl overflow-hidden z-50"
+              style={{
+                background: "var(--bg-card)",
+                borderColor: "var(--border-color)",
+                backdropFilter: "blur(20px)",
+                WebkitBackdropFilter: "blur(20px)",
+              }}
+            >
+              <div className="p-2">
+                {navLinks.map(({ href, label, icon: Icon }, index) => {
+                  const isActive = pathname === href;
+                  return (
+                    <motion.div
+                      key={href}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        duration: 0.3,
+                        delay: index * 0.05,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                    >
+                      <Link
+                        href={href}
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium my-1 transition-all group"
+                        style={{
+                          background: isActive
+                            ? "var(--accent-primary)"
+                            : "transparent",
+                          color: isActive ? "#ffffff" : "var(--text-secondary)",
+                        }}
+                        onMouseEnter={(e) => {
+                          if (!isActive) {
+                            e.currentTarget.style.background =
+                              "var(--bg-hover)";
+                            e.currentTarget.style.color = "var(--text-primary)";
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          if (!isActive) {
+                            e.currentTarget.style.background = "transparent";
+                            e.currentTarget.style.color =
+                              "var(--text-secondary)";
+                          }
+                        }}
+                      >
+                        <div
+                          className="w-8 h-8 rounded-lg flex items-center justify-center"
+                          style={{
+                            background: isActive
+                              ? "rgba(255,255,255,0.2)"
+                              : "var(--bg-hover)",
+                          }}
+                        >
+                          <Icon size={16} />
+                        </div>
+                        <span className="flex-1">{label}</span>
+                        {isActive && (
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            className="w-1.5 h-1.5 rounded-full bg-white"
+                          />
+                        )}
+                      </Link>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </motion.nav>
   );
 }
 
-/* ─── Icons ────────────────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════════════
+   ICONS
+═══════════════════════════════════════════════════════════════════════════════ */
+
 function HomeIcon({ size = 20 }) {
   return (
     <svg

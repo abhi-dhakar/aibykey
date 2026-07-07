@@ -20,9 +20,14 @@ export default function MessageList({
   useEffect(() => {
     const isTransitionToTrue = !wasGeneratingRef.current && isGenerating;
     const isTransitionToFalse = wasGeneratingRef.current && !isGenerating;
-    const messagesChangedWhileNotGenerating = !isGenerating && messages !== prevMessagesRef.current;
+    const messagesChangedWhileNotGenerating =
+      !isGenerating && messages !== prevMessagesRef.current;
 
-    if (isTransitionToTrue || isTransitionToFalse || messagesChangedWhileNotGenerating) {
+    if (
+      isTransitionToTrue ||
+      isTransitionToFalse ||
+      messagesChangedWhileNotGenerating
+    ) {
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }
 
@@ -88,8 +93,8 @@ export default function MessageList({
         {messages.map((msg, index) => {
           const isLast = index === messages.length - 1;
           const isEmptyAssistant = msg.role === "assistant" && !msg.content;
-          /* Mark the final assistant message as actively streaming */
-          const isLastStreaming = isLast && msg.role === "assistant" && isStreaming;
+          const isLastStreaming =
+            isLast && msg.role === "assistant" && isStreaming;
 
           if (isLast && isEmptyAssistant && isLoading) {
             return (
@@ -97,6 +102,7 @@ export default function MessageList({
                 key={index}
                 role="assistant"
                 content=""
+                model={msg.model}       // 🔥 pass model even while loading
                 isLoading={true}
               />
             );
@@ -112,6 +118,7 @@ export default function MessageList({
               role={msg.role}
               content={msg.content}
               attachments={msg.attachments}
+              model={msg.model}          // 🔥 pass model to display
               isStreaming={isLastStreaming}
             />
           );

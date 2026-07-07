@@ -170,7 +170,7 @@ export default function Sidebar({
               className="border-t pt-2"
               style={{ borderColor: "var(--border-color)" }}
             >
-              <div className="mx-auto mb-1">
+              <div className="mx-auto my-1 w-9 h-9 rounded-lg flex items-center justify-center transition-colors">
                 <ThemeToggle variant="compact" />
               </div>
               <Link
